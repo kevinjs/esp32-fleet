@@ -50,6 +50,10 @@ CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=8192
 CONFIG_LV_USE_CLIB_MALLOC=y
 CONFIG_LV_USE_STDLIB_MALLOC=1
 
+## 截图：components/screen_dump 用 lv_snapshot_take 把屏幕软件渲染成 RGB565
+## 会多占约 2KB flash；不想带截图能力就删掉这一行
+CONFIG_LV_USE_SNAPSHOT=y
+
 ## 只用得到的控件（省 Flash / 内部 RAM）
 # CONFIG_LV_USE_TEXTAREA is not set
 # CONFIG_LV_USE_SCALE is not set

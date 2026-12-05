@@ -58,6 +58,7 @@ cmake_minimum_required(VERSION 3.16)
 # 只引本工程用到的共享组件（整目录会把 audio_player 等依赖没装托管组件的组件卷进来）
 set(EXTRA_COMPONENT_DIRS
     "${CMAKE_CURRENT_LIST_DIR}/../../components/boot_switch"
+    "${CMAKE_CURRENT_LIST_DIR}/../../components/screen_dump"
 )
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)

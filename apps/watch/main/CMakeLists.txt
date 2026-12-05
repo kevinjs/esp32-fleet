@@ -8,6 +8,7 @@ idf_component_register(
     INCLUDE_DIRS
         "."
     PRIV_REQUIRES
+        screen_dump
         esp_driver_gpio
         esp_netif      # esp_netif_sntp（watch_time.c）
         esp_timer

@@ -62,3 +62,7 @@ CONFIG_LV_FONT_MONTSERRAT_40=y
 ## 本工程不用网络：没有 esp_wifi/netif 调用，链接器已整段丢弃 WiFi 栈（实测 0 字节）。
 ## 注意 ESP_WIFI_ENABLED 是 ESP-IDF 的隐藏符号（default y if SOC_WIFI_SUPPORTED），
 ## 写在 sdkconfig 里会被 Kconfig 覆盖，真要移除得用 EXCLUDE_COMPONENTS，但收益为 0，不做。
+
+## 截图：components/screen_dump 用 lv_snapshot_take 把屏幕软件渲染成 RGB565
+## 会多占约 2KB flash；不想带截图能力就删掉这一行
+CONFIG_LV_USE_SNAPSHOT=y

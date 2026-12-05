@@ -11,5 +11,6 @@ idf_component_register(
         esp_driver_gpio
         esp_driver_i2c
         boot_switch
+        screen_dump
         nvs_flash
 )

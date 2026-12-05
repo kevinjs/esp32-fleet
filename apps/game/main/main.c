@@ -46,6 +46,7 @@
 #include "music_dlna.h"
 #include "music_player.h"
 #include "music_ui.h"
+#include "screen_dump.h"
 
 static const char *TAG = "game";
 
@@ -360,6 +361,9 @@ void app_main(void)
 
     /* 界面已经出来，本次启动算成功，清零失败计数 */
     boot_switch_mark_boot_ok();
+
+    /* 截图服务：串口敲 's' 回一帧（tools/shot.py 用） */
+    screen_dump_start();
 
     /*
      * 亮度跟随 selector 设置页（和原来两个 app 一致）。

@@ -20,6 +20,8 @@ PowerShell 脚本是 Windows 上的便捷封装，两者行为一致——偏移
 | `aictl deploy <id> --slot 0\|1\|selector\|layout` | **唯一烧录路径**，写入前按分区表校验大小 |
 | `aictl pack [--flash]` | 打包镜像库；`--flash` 顺带写入 `storage` |
 | `aictl verify --port COM3` | 回读 otadata 与三个槽的 app 描述，告诉你设备实际会启动谁 |
+| `aictl setboot 0\|1\|selector` | 直接改 otadata 指定下次从哪个槽启动（`selector` = 清空 otadata 回落到 factory） |
+| [`shot.py`](shot.py) | 把固件 dump 的一帧解成 PNG（`--from-log` 读 `capture_log.ps1` 抓的日志，`--port` 直接开串口）|
 
 所有命令都支持 `--json`，输出统一信封：
 
@@ -31,7 +33,17 @@ PowerShell 脚本是 Windows 上的便捷封装，两者行为一致——偏移
 `E_BUILD` `E_FLASH` `E_PACK` `E_HEALTH`。
 
 `deploy` 只认白名单里的偏移（`0x0` / `0x8000` / `0x20000` / `0x220000` / `0x520000` / `0x820000`）。
-`0x10000`（otadata）故意不在里面——那是 bootloader 自己写的，手改只会把设备搞成砖。
+`0x10000`（otadata）只有 `setboot` 能写：它决定 bootloader 从哪个槽启动，
+写错不会变砖（bootloader 会回落到 `factory`），但设备会一直进不了目标 app。
+
+```bash
+python tools/aictl.py setboot 0 --port COM3   # 下次启动 ota_0（seq=1）
+python tools/aictl.py setboot 1 --port COM3   # 下次启动 ota_1（seq=2）
+python tools/aictl.py setboot selector --port COM3   # 清空 otadata -> 回到 selector
+```
+
+规则：bootloader 用 `index = (seq - 1) % 槽数` 选槽，两个 OTA 槽时 **奇数 seq → `ota_0`，
+偶数 seq → `ota_1`**；CRC 是 `esp_rom_crc32_le(0xFFFFFFFF, &seq, 4)`，只覆盖 `ota_seq` 那 4 字节。
 
 ## 固定偏移
 
@@ -65,6 +77,13 @@ python tools/aictl.py pack --flash --port COM3
 python tools/aictl.py verify --port COM3
 ```
 
+截图（固件带 `components/screen_dump` 时）：
+
+```powershell
+.\tools\capture_log.ps1 -Send s -Seconds 25 -OutFile build\dump.log
+python tools\shot.py --from-log build\dump.log --out apps\dash\screenshot.png
+```
+
 Windows 等价命令：
 
 ```powershell
@@ -80,7 +99,7 @@ Windows 等价命令：
 | [`pack_storage.ps1`](pack_storage.ps1) | 收集 app / 图标 / 字库 / 表情 / 音频 → 生成 manifest → `spiffsgen.py` 打包 → 可选烧录。图标与表情的 PNG→LVGL 转换用 `System.Drawing`，**不需要 Pillow** |
 | [`make_app_icon.ps1`](make_app_icon.ps1) | 把透明底卡通形象做成 selector 磁贴图标；`-SubjectCover` 铺满卡片、`-NoCard` 只留圆角裁切 |
 | [`prep_tiles.ps1`](prep_tiles.ps1) | 设计原图 → 396² 满幅磁贴（裁包围盒 → 分级降采样 → 清噪点 → 底部压暗） |
-| [`capture_log.ps1`](capture_log.ps1) | 抓串口日志到 `logs/`，实时高亮 E/W，结束打印统计（**不拉 DTR/RTS**，否则会复位设备） |
+| [`capture_log.ps1`](capture_log.ps1) | 抓串口日志到 `logs/`，实时高亮 E/W，结束打印统计（**不拉 DTR/RTS**，否则会复位设备）；`-Send s` 可顺手触发一次截图 |
 | [`log_summary.ps1`](log_summary.ps1) | 汇总一份日志：级别 / tag 统计、关键字命中、`trace` 探针结论 |
 
 Linux / macOS 上没有 PowerShell 也能全流程跑：`aictl pack` 用 Pillow 做同样的 PNG 转换

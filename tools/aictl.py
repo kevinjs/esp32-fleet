@@ -52,10 +52,12 @@ CAPABILITIES = [
 ]
 
 # 允许写入的 flash 偏移（白名单）。deploy 只认这些地址。
-# 0x10000(otadata) 故意不在白名单里：那是 bootloader 自己写的，手改只会把设备搞成砖。
+# 0x10000(otadata) 只允许 setboot 用：它决定 bootloader 从哪个槽启动，
+# 写错不会变砖（bootloader 会回落到 factory），但会一直进不了目标 app。
 ALLOWED_OFFSETS = {
     0x000000,  # bootloader      （仅 layout）
     0x008000,  # partition table （仅 layout）
+    0x010000,  # otadata         （仅 setboot）
     0x020000,  # factory  selector
     0x220000,  # ota_0
     0x520000,  # ota_1
@@ -66,6 +68,9 @@ ID_RE = re.compile(r"^[a-z][a-z0-9-]{0,15}$")
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
 BUILD_MARKER = "Project build complete"
 SPIFFS_OBJ_NAME_MAX = 31
+SPI_SEC_SIZE = 0x1000
+OTA_SELECT_ENTRY_SIZE = 32
+ESP_OTA_IMG_VALID = 0x2
 
 
 class Fail(Exception):
@@ -557,17 +562,103 @@ def parse_app_desc(blob):
 
 
 def parse_otadata(blob):
-    """otadata 两条记录各 32 字节：ota_seq(u32) / label[20] / state(u32) / crc(u32)。"""
+    """otadata 两条记录各 32 字节，分别位于扇区 0 与扇区 0x1000 的开头。
+
+    布局：ota_seq(u32) / ota_partition_label[20] / ota_state(u32) / crc(u32)。
+    crc = esp_rom_crc32_le(0xFFFFFFFF, &ota_seq, 4)，只覆盖那 4 字节。
+    """
     entries = []
     for i in range(2):
-        seq = struct.unpack_from("<I", blob, i * 32)[0]
-        entries.append(seq)
+        entries.append(struct.unpack_from("<I", blob, i * SPI_SEC_SIZE)[0])
     valid = [s for s in entries if s not in (0, 0xFFFFFFFF)]
     if not valid:
         return {"entries": entries, "boot_slot": None, "note": "otadata 为空，bootloader 会启动 factory(selector)"}
     seq = max(valid)
+    # bootloader 的 index = (seq - 1) % 槽数，两个 OTA 槽时：奇数 -> ota_0，偶数 -> ota_1
     slot = "ota_0" if seq % 2 == 1 else "ota_1"
-    return {"entries": entries, "seq": seq, "boot_slot": slot}
+    return {"entries": entries, "seq": seq, "boot_slot": slot, "offset": "0x%x" % (0x10000)}
+
+
+def _crc32_le_table():
+    table = []
+    for i in range(256):
+        c = i
+        for _ in range(8):
+            c = (c >> 1) ^ 0xEDB88320 if c & 1 else c >> 1
+        table.append(c)
+    return table
+
+
+_CRC32_LE = _crc32_le_table()
+
+
+def crc32_le(crc, data):
+    """与 esp_rom_crc32_le 完全一致：首尾各取反一次，crc 传上一轮的最终值。
+
+    所以 esp_rom_crc32_le(0xFFFFFFFF, b) == zlib.crc32(b)，
+    esp_rom_crc32_le(0, b) == zlib.crc32(b, 0)。
+    """
+    crc = (~crc) & 0xFFFFFFFF
+    for byte in data:
+        crc = _CRC32_LE[(crc ^ byte) & 0xFF] ^ (crc >> 8)
+    return (~crc) & 0xFFFFFFFF
+
+
+def otadata_blob(seq):
+    """生成 0x2000 的 otadata：seq 有效时写扇区 0 的第一条记录，其余填 0xFF。
+
+    seq=0 表示清空（0xFF），bootloader 会回落到 factory(selector)。
+    """
+    blob = bytearray(b"\xFF" * (2 * SPI_SEC_SIZE))
+    if not seq:
+        return bytes(blob)
+    head = struct.pack("<I", seq) + b"\x00" * 20 + struct.pack("<I", ESP_OTA_IMG_VALID)
+    crc = crc32_le(0xFFFFFFFF, struct.pack("<I", seq))
+    blob[0:OTA_SELECT_ENTRY_SIZE] = head + struct.pack("<I", crc)
+    return bytes(blob)
+
+
+def do_setboot(root, board, slot_name, port, dry_run=False):
+    """改 otadata，让 bootloader 下次从指定槽启动。
+
+    slot 0 -> ota_0（seq=1，奇数），slot 1 -> ota_1（seq=2，偶数），
+    selector -> 清空 otadata，回落到 factory。
+    """
+    parts = load_partitions(root)
+    part = parts.get("otadata")
+    if part is None:
+        raise Fail(E_FLASH, "fleet.csv 里没有 otadata 分区")
+    seq = {"0": 1, "1": 2, "selector": 0}.get(str(slot_name))
+    if seq is None:
+        raise Fail(E_USAGE, "setboot 只支持 0 / 1 / selector")
+    target = "ota_0" if seq == 1 else ("ota_1" if seq == 2 else "factory(selector)")
+
+    blob = otadata_blob(seq)
+    baud = ((board or {}).get("tools") or {}).get("flash_baud") or 921600
+    chip = (board or {}).get("chip") or "esp32s3"
+    cmd = esptool_cmd(["--chip", chip] + (["-p", port] if port else []) +
+                      ["-b", str(baud), "--before", "default-reset", "--after", "hard-reset",
+                       "write-flash", "0x%x" % part["offset"], "<otadata>"])
+    plan = {"offset": "0x%x" % part["offset"], "seq": seq, "boot_slot": target, "size": len(blob)}
+
+    if dry_run:
+        return {"dry_run": True, "chip": chip, "port": port, "writes": [plan], "cmd": cmd}
+    if not port:
+        raise Fail(E_FLASH, "没有串口。用 --port 指定（例如 Windows: COM3，Linux: /dev/ttyACM0）")
+
+    tmp = tempfile.mktemp(suffix=".bin")
+    with open(tmp, "wb") as fp:
+        fp.write(blob)
+    try:
+        code, lines = run_streaming(esptool_cmd(["--chip", chip, "-p", port, "-b", str(baud),
+                                                 "--before", "default-reset", "--after", "hard-reset",
+                                                 "write-flash", "0x%x" % part["offset"], tmp]))
+    finally:
+        if os.path.isfile(tmp):
+            os.unlink(tmp)
+    if code != 0:
+        raise Fail(E_FLASH, "写 otadata 失败（退出码 %d）" % code, tail="\n".join(lines[-20:]))
+    return {"dry_run": False, "writes": [plan]} 
 
 
 def read_flash(root, board, port, offset, size):
@@ -927,6 +1018,12 @@ def main(argv=None):
     p_deploy.add_argument("--port")
     p_deploy.add_argument("--dry-run", action="store_true", help="只打印计划与命令")
 
+    p_boot = sub.add_parser("setboot", help="改 otadata，指定下次从哪个槽启动")
+    p_boot.add_argument("slot", help="0 / 1 / selector（selector = 清空 otadata 回落到 factory）")
+    p_boot.add_argument("--board")
+    p_boot.add_argument("--port")
+    p_boot.add_argument("--dry-run", action="store_true")
+
     p_pack = sub.add_parser("pack", help="打包镜像库（可选烧录）")
     p_pack.add_argument("--board")
     p_pack.add_argument("--source", help="素材目录，默认 assets/")
@@ -1156,6 +1253,21 @@ def main(argv=None):
                     for w in data["writes"]:
                         print("写入 %s -> %s (%s)" % (w["file"], w["offset"], human_size(w["size"])))
                     print("完成")
+            return 0
+
+        if args.command == "setboot":
+            board = load_board(root, args.board) if args.board else next(iter(boards.values()))
+            port = resolve_port(board, args.port)
+            data = do_setboot(root, board, args.slot, port, dry_run=args.dry_run)
+            if args.json:
+                print(json.dumps(envelope(True, "OK", data), ensure_ascii=False, indent=2))
+            else:
+                w = data["writes"][0]
+                if data.get("dry_run"):
+                    print("plan : otadata seq=%d -> 下次启动 %s（%s）" % (w["seq"], w["boot_slot"], w["offset"]))
+                    print("cmd  :", " ".join(data["cmd"]))
+                else:
+                    print("otadata seq=%d -> 下次启动 %s" % (w["seq"], w["boot_slot"]))
             return 0
 
         if args.command == "pack":

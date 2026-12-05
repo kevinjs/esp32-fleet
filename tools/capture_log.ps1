@@ -22,7 +22,14 @@
     抓多少秒后自动停；0 = 一直抓到 Ctrl+C。
 
 .PARAMETER OutFile
-    输出文件；默认 <esp32_apps>\logs\game-<yyyyMMdd-HHmmss>.log。
+    输出文件；默认 <esp32_fleet>\logs\<app>-<yyyyMMdd-HHmmss>.log。
+
+.PARAMETER Send
+    打开串口后先发一个字符串。给 components/screen_dump 发 's' 就能把当前这一帧
+    dump 进日志，再用 tools/shot.py --from-log 解成 PNG。
+
+.PARAMETER SendDelayMs
+    发送前先等多少毫秒（等 app 启动/界面稳定）。
 
 .PARAMETER Quiet
     只写文件，不回显。
@@ -44,6 +51,8 @@ param(
     [int]$Baud = 921600,
     [int]$Seconds = 0,
     [string]$OutFile = "",
+    [string]$Send = "",
+    [int]$SendDelayMs = 0,
     [switch]$Quiet
 )
 
@@ -67,6 +76,8 @@ $parity = [System.IO.Ports.Parity]::None
 $stopBits = [System.IO.Ports.StopBits]::One
 $sp = New-Object System.IO.Ports.SerialPort -ArgumentList @($Port, $Baud, $parity, 8, $stopBits)
 $sp.ReadTimeout = 500
+# 截图时一帧要吐 580KB base64，默认 4KB 的读缓冲一下就被冲爆
+$sp.ReadBufferSize = 65536
 $sp.NewLine = "`n"
 $sp.DtrEnable = $false
 $sp.RtsEnable = $false
@@ -91,6 +102,13 @@ $deadline = if ($Seconds -gt 0) { (Get-Date).AddSeconds($Seconds) } else { [date
 Write-Host "串口   : $Port @ $Baud" -ForegroundColor Cyan
 Write-Host "输出   : $OutFile" -ForegroundColor Cyan
 Write-Host "时长   : $(if ($Seconds -gt 0) { "$Seconds 秒" } else { 'Ctrl+C 结束' })" -ForegroundColor Cyan
+
+if (-not [string]::IsNullOrEmpty($Send)) {
+    if ($SendDelayMs -gt 0) { Start-Sleep -Milliseconds $SendDelayMs }
+    $sp.Write($Send)
+    Write-Host "已发送 : $Send" -ForegroundColor Cyan
+}
+
 Write-Host ""
 
 try {

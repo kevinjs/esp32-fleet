@@ -142,3 +142,12 @@ CONFIG_LV_USE_STDLIB_MALLOC=1
 CONFIG_ESP_WIFI_ENABLE_WPA3_SAE=y
 CONFIG_ESP_WIFI_ENTERPRISE_SUPPORT=y
 # CONFIG_ESP_WIFI_SOFTAP_SUPPORT is not set
+
+## 截图：components/screen_dump 用 lv_snapshot_take 把屏幕软件渲染成 RGB565
+## 会多占约 2KB flash；不想带截图能力就删掉这一行
+CONFIG_LV_USE_SNAPSHOT=y
+
+## 音乐页的专辑封面用 lv_image_create（components/music_ui）。
+## LVGL 9 里 image 组件默认是 y，但历史上这份 sdkconfig 被关掉过，
+## 关掉之后 music_ui.c 直接编不过（lv_image_create / LV_IMAGE_ALIGN_CENTER 未声明）。
+CONFIG_LV_USE_IMAGE=y

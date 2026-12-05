@@ -39,6 +39,7 @@
 #include "boot_switch.h"
 #include "dash_imu.h"
 #include "dash_scene.h"
+#include "screen_dump.h"
 
 static const char *TAG = "dash";
 
@@ -280,6 +281,9 @@ void app_main(void)
     bsp_display_unlock();
 
     boot_switch_mark_boot_ok();
+
+    /* 截图服务：串口敲 's' 回一帧（tools/shot.py 用） */
+    screen_dump_start();
 
     s_last_us = esp_timer_get_time();
     if (lv_timer_create(tick_cb, 16, NULL) == NULL) {

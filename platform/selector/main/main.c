@@ -26,6 +26,7 @@
 #include "screen_power.h"
 #include "selector_ui.h"
 #include "wifi_config.h"
+#include "screen_dump.h"
 
 static const char *TAG = "selector";
 
@@ -97,6 +98,9 @@ void app_main(void)
     }
     selector_ui_create(s_images, s_image_count, fs_total, fs_used, on_image_selected);
     bsp_display_unlock();
+
+    /* 截图服务：串口敲 's' 回一帧（tools/shot.py 用） */
+    screen_dump_start();
 
     while (true) {
         vTaskDelay(pdMS_TO_TICKS(1000));

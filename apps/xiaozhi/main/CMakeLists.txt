@@ -9,6 +9,7 @@ idf_component_register(
         "."
     # 中文字库与表情包都不在镜像里：由 components 从 storage 分区读取
     PRIV_REQUIRES
+        screen_dump
         boot_switch
         wifi_config
         cjk_font

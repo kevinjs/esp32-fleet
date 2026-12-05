@@ -9,7 +9,10 @@ cmake_minimum_required(VERSION 3.16)
 # 报 "Failed to resolve component 'esp_audio_codec'"。在 IDF 6.x 里
 # EXCLUDE_COMPONENTS 已经拦不住这一步（它只在组件列表裁剪时才生效）。
 # 以后需要别的共享组件，就在这里逐个追加子目录。
-set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../../components/boot_switch")
+set(EXTRA_COMPONENT_DIRS
+    "${CMAKE_CURRENT_LIST_DIR}/../../components/boot_switch"
+    "${CMAKE_CURRENT_LIST_DIR}/../../components/screen_dump"
+)
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(gmeter)

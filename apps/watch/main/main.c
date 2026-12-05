@@ -28,6 +28,7 @@
 #include "watch_stopwatch.h"
 #include "watch_time.h"
 #include "watch_ui.h"
+#include "screen_dump.h"
 
 static const char *TAG = "watch";
 
@@ -133,6 +134,9 @@ void app_main(void)
 
     /* 界面已经出来，本次启动算成功，清零失败计数 */
     boot_switch_mark_boot_ok();
+
+    /* 截图服务：串口敲 's' 回一帧（tools/shot.py 用） */
+    screen_dump_start();
 
     while (true) {
         vTaskDelay(pdMS_TO_TICKS(1000));

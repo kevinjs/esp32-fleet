@@ -31,6 +31,7 @@
 #include "xz_chat.h"
 #include "xz_ui.h"
 #include "xz_wifi.h"
+#include "screen_dump.h"
 
 static const char *TAG = "xiaozhi";
 
@@ -183,6 +184,9 @@ void app_main(void)
 
     /* 界面已经出来，本次启动算成功，清零失败计数 */
     boot_switch_mark_boot_ok();
+
+    /* 截图服务：串口敲 's' 回一帧（tools/shot.py 用） */
+    screen_dump_start();
 
     BaseType_t created = xTaskCreate(app_task, "xz_app", 8192, NULL, 5, NULL);
     if (created != pdPASS) {
