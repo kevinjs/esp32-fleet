@@ -1,0 +1,9 @@
+dependencies:
+  idf: ">=5.5"
+
+  # 板级支持包：显示、触摸、I2C、PMIC（同时带进 esp_lvgl_adapter）
+  waveshare/esp32_s3_touch_amoled_1_75c: "^3.0.0"
+
+  # 六轴 IMU（QMI8658，I2C 0x6B/0x6A）：0.1.8 起是动效的唯一数据源。
+  # 只用 read_sensor_data：组件 v2.0.2 声明了 read_accel_mps2/read_gyro_dps 但没实现。
+  waveshare/qmi8658: "^2.0.0"

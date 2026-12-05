@@ -1,0 +1,15 @@
+idf_component_register(
+    SRCS
+        "main.c"
+        "dash_scene.c"
+        "dash_imu.c"
+    INCLUDE_DIRS
+        "."
+    PRIV_REQUIRES
+        lvgl
+        esp_timer
+        esp_driver_gpio
+        esp_driver_i2c
+        boot_switch
+        nvs_flash
+)

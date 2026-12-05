@@ -1,0 +1,14 @@
+dependencies:
+  idf: ">=5.5"
+
+  # 板级支持包：显示、触摸、I2C（SDA=15/SCL=14）、音频 ES8311+ES7210
+  waveshare/esp32_s3_touch_amoled_1_75c: "^3.0.0"
+
+  # QMI8658 六轴 IMU（I2C 7 位地址 0x6B），用来取重力方向
+  waveshare/qmi8658: "^2.0.0"
+
+  # 投屏音源：WAV/MP3/FLAC 容器解析 + 解码（esp_audio_simple_dec）
+  espressif/esp_audio_codec: "^2.5.0"
+
+  # 频谱分析：1024 点 FFT（dsps_fft2r_fc32），弧面上的律动针
+  espressif/esp-dsp: "^1.5.0"
