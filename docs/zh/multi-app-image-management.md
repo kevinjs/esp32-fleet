@@ -1,4 +1,8 @@
 # 多 app 镜像管理方案（讨论记录与决策）
+>
+> **目录对照**：本仓库把 selector 放在 `platform/selector`，各 app 放在 `apps/<id>`，
+> 镜像库素材在 `assets/`（原 `storage_src`）。未纳入 v1 发布矩阵的 `music` / `xiaozhi-ui`
+> 在 `labs/` 下，本文中出现的 `music/...`、`storage_src/...` 旧路径按此对应。
 
 - 日期：2026-11-17
 - 目标硬件：Waveshare ESP32-S3-Touch-AMOLED-1.75C（ESP32-S3R8 / 8MB PSRAM / 32MB Flash / 466×466 AMOLED / QMI8658 / WiFi）

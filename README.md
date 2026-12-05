@@ -1,54 +1,141 @@
-# ESP32 Apps
+# esp32-fleet
 
-ESP32 平台上跑的应用、UI 前端与配套资源集合。每个应用一个子目录，自带独立 README。
+**app 不再是"刷进板子的固件"，而是"装进板子的一个包"。**
 
-## 应用列表
+English: [`docs/en/README.md`](docs/en/README.md)
 
-| 目录 | 说明 | 目标硬件 | 状态 |
-| --- | --- | --- | --- |
-| [`selector`](./selector) | 多 app 启动器（常驻 `factory`）：斜向渐变界面 + 顶部状态栏（Wi-Fi / SNTP 时间 / AXP2101 电量）、设置页（Wi-Fi + 存储用量）、拖动/点击手势判定、选中镜像写入 `ota_0` | Waveshare ESP32-S3-Touch-AMOLED-1.75C | 可用 |
-| [`xiaozhi`](./xiaozhi) | 小智语音助手（ESP-IDF 原生 C，`esp_xiaozhi` + 板级 BSP）：会话状态机、共享表情包（storage 里的图片表情 + 播报换帧/眨眼）、共享 CJK 字库、selector 同款渐变背景、长按 BOOT 回 selector | Waveshare ESP32-S3-Touch-AMOLED-1.75C | **0.1.8 已进镜像库** |
-| [`xiaozhi-ui`](./xiaozhi-ui) | ESP-Brookesia **v0.8** 运行时（JavaScript）应用的"小智"语音助手前端：状态显示、Start/Stop、对话文本、BOOT 键手势 | ESP32-S3 + CO5300 AMOLED 466×466（Waveshare ESP32-S3-Touch-AMOLED-1.75C 实测） | 可用，临时适配 v0.8（被上面的原生版取代） |
-| [`gmeter`](./gmeter) | 骑行加速度指示器（ESP-IDF 原生 C）：QMI8658 去重力 + 滤波 + 零偏标定，圆形屏幕气泡界面 + 串口数据流 | Waveshare ESP32-S3-Touch-AMOLED-1.75C（板载 QMI8658） | 阶段二可用（气泡界面） |
-| [`watch`](./watch) | 多功能怀表（ESP-IDF 原生 C）：圆形表盘 + 秒表（圈速），NVS 恢复 + SNTP 校时，滑动翻页与 BOOT 键双操作 | Waveshare ESP32-S3-Touch-AMOLED-1.75C | 可用（表盘 + 秒表） |
-| [`music`](./music) | 音乐播放器 / DLNA 投屏音箱（ESP-IDF 原生 C）：本地 WAV + 手机投屏（MP3/FLAC/SQ），三段流水（net → decode → i2s）+ 512 KB 抖动缓冲；界面为圆周 48 针律动（1024 点 FFT）+ 边缘进度弧 | Waveshare ESP32-S3-Touch-AMOLED-1.75C | **0.1.0 已进镜像库** |
-| [`plane`](./plane) | 长空 · 体感避障飞机（ESP-IDF 原生 C）：QMI8658 互补滤波取俯仰/滚转（相对姿态 + 握姿校准，200 Hz 采样 / 60 Hz 逻辑），飞机在圆屏内移动，障碍只从前半圆落下、互撞销毁，越过后半圆计分；单透明层自绘 + 整页宽纵向窄带脏区 | Waveshare ESP32-S3-Touch-AMOLED-1.75C | **0.1.0 已进镜像库（60 fps 版），待手感与拖影确认**（[设计文档](./docs/plane-game-design.md)） |
+一块 ESP32-S3 圆屏（Waveshare ESP32-S3-Touch-AMOLED-1.75C，466×466）上跑：
 
-## 目录约定
+- **一个常驻启动器**（selector，写在 `factory` 分区，永远不被覆盖）——斜向渐变界面、顶部状态栏（Wi-Fi / 时间 / 电量）、设置页；
+- **任意数量、任意大小的 app**——每个 app 是独立的 ESP-IDF 工程，编译产物放进 21MB 的 SPIFFS **镜像库**（`storage` 分区），在 selector 里点一下，1~3 秒装完就启动；
+- **A/B 双运行槽**——来回切最近用过的两个 app 只重写 otadata（几个字节），不产生擦写；
+- **长按 BOOT 3 秒**永远能回到 selector，坏固件还有连续启动失败自动回退。
 
-- 一个应用一个子目录，目录名用小写加连字符
-- 子目录内必须有 `README.md`，写明构建方式、集成方式和已知问题
-- `build/` 是否入库由各应用决定：`xiaozhi-ui` 刻意入库，因为 ESP-Brookesia 在 CMake 配置阶段直接 `file(COPY)` 该目录，不会自动调用 `npm run build`
-- 不提交 `node_modules/`、`dist/`、`*.bpk`
-- 所有应用共用 `partitions/fleet.csv`（镜像切换方案的唯一分区表），不要各自维护
-- 应用必须链接 `components/boot_switch`，否则进入应用后无法回到启动选择器
-- **背景渐变一律用 `components/ui_bg`**（`ui_bg_apply(obj)`）：30° 斜向渐变图，
-  selector 与各 app 共用同一份实现，别在 app 里再写一套
-- **中文字库一律用 `components/cjk_font`**（字库文件在 storage 分区，
-  由 `tools/pack_storage.ps1` 打包）：`cjk_font_init()` +
-  `cjk_font_or(px, &lv_font_montserrat_XX)`。不要在 app 里再 `EMBED_FILES`
-  一份 2 MB 字库，也不要依赖 LVGL 内置的 1195 字 CJK 字库（缺字会显示方块）
-- **拟人形象/表情一律用 `components/face_avatar`**（素材在 `assets/faces/`，
-  由 `tools/pack_storage.ps1` 转成 `face-*.bin` 进 storage）：
-  `face_avatar_init()` + `face_avatar_get(FACE_AVATAR_XXX)`。别在 app 里各存一套
-  表情图，也别为它启用 PNG 解码器（转换在 PC 上做，固件只读裸像素）
-- **网络图片一律用 `components/remote_image`**（DLNA 专辑封面就靠它）：
-  `remote_image_init(96)` + `remote_image_load(url)` 异步拉取，自己低优先级任务里
-  `esp_http_client` 下载 + JPEG 解码成 RGB565，界面侧只 `remote_image_get()` 取快照。
-  别在 app 里同步下载/解码（会顶住音频与界面），也别另外引 PNG 解码器
-- **应用固件必须进 selector 镜像库，禁止用 `idf.py flash` 直接烧**：
-  `idf.py flash` 固定写 `0x20000`，那里是 selector，覆盖后长按 BOOT 回不到选择器
-  （旧 app 跑在 factory 上还会被 `boot_switch` 误判为「已在 selector」而忽略按键）。
-  正确流程见 [`docs/multi-app-image-management.md`](./docs/multi-app-image-management.md)：
-  `assets/app-<id>-<版本>.bin` → `tools/pack_storage.ps1 -Flash` → 从 selector 启动
+换 app 不用重新编译、不用连电脑、不用 `idf.py flash`。
 
-## 设计文档
+## 硬件
 
-- [多 app 镜像管理方案](./docs/multi-app-image-management.md)：为什么不做 Brookesia 融合、分区表布局、镜像库结构、启动切换流程
-- [music app 开发过程](./docs/music-app-development.md)：DLNA 投屏链路拆解、圆周律动实现、音画同步的取样点问题、振幅映射调参
-- [plane 体感避障飞机方案](./docs/plane-game-design.md)：倾斜控制（相对姿态 + 握姿校准）、障碍生成与计分的几何证明、圆屏逐帧脏区预算、里程碑与调参表
+| 项 | 值 |
+| --- | --- |
+| 板卡 id | `esp32s3-amoled175` |
+| 型号 | Waveshare ESP32-S3-Touch-AMOLED-1.75C |
+| 芯片 | ESP32-S3R8（8MB PSRAM Octal / 32MB Flash） |
+| 屏幕 | CO5300 AMOLED 466×466 圆屏，QSPI |
+| 触摸 | CST9217（I2C 0x5A） |
+| IMU | QMI8658（I2C 0x6B） |
+| 音频 | ES8311 输出 + ES7210 麦克风 |
 
-## 相关仓库
+这些是**事实**，只写在 [`boards/esp32s3-amoled175/board.json`](boards/esp32s3-amoled175/board.json) 里，
+其余地方（文档、脚本、技能）一律引用它，不重复写数字。
 
-- ESP-Brookesia 固件工程（提供 `super` 系统、运行时与 `System::dispatch_app_action()` 等原生能力）
-- 固件侧的踩坑记录：`examples/system/super/DEVELOPMENT_NOTES.md`
+## 目录
+
+```
+platform/selector/        常驻启动器（写 factory，2MB）
+apps/<id>/                每个 app 一个独立 ESP-IDF 工程 + app.json
+boards/<board-id>/        board.json：芯片/屏幕/按键/BSP 组件等事实
+components/               共享组件（boot_switch / cjk_font / ui_bg / audio_player ...）
+partitions/fleet.csv      唯一分区表（32MB 布局）
+assets/                   镜像库素材：app-*.bin、图标、字库、表情
+tools/aictl.py            工具链唯一入口（Python，跨平台）
+tools/*.ps1               Windows 便捷封装（烧录/打包/抓日志）
+docs/contract/            app 与 board 的 JSON Schema
+docs/zh/ docs/en/         设计文档与踩坑记录
+examples/hello-app/       最小可安装 app（aictl new 的模板）
+labs/                     未纳入 v1 的历史工程（music / xiaozhi-ui）
+```
+
+## 上手
+
+前提：装好 ESP-IDF **6.1**（组件声明要求 `idf >= 5.5`），并 source 过它的环境脚本。
+
+```bash
+git clone https://github.com/kevinjs/esp32-fleet.git
+cd esp32-fleet
+python tools/aictl.py doctor          # 环境自检：IDF_PATH / esptool / 分区表一致性
+python tools/aictl.py apps            # 看有哪些 app
+```
+
+构建并直接写运行槽（**调试用，不进镜像库**）：
+
+```bash
+python tools/aictl.py build dash
+python tools/aictl.py deploy dash --slot 0 --port COM3     # Linux: /dev/ttyACM0
+```
+
+发布进镜像库（**用户视角的安装流程**）：
+
+```bash
+cp build/esp32s3-amoled175/dash.bin assets/app-dash-0.1.10.bin
+python tools/aictl.py pack --flash --port COM3
+# 然后在设备上从 selector 点选安装
+```
+
+Windows 用户可以用 `tools\pack_storage.ps1 -Flash`、`tools\flash_app.ps1`，两者与 `aictl` 行为一致
+（`aictl` 的偏移和上限都从 `partitions/fleet.csv` 解析，不写死）。
+
+## 应用
+
+| id | 说明 | 状态 |
+| --- | --- | --- |
+| [`dash`](apps/dash) | 车载动态仪表：路面/地平线随横摆变化，外环六段随加速度呼吸，IMU 200Hz + Mahony 姿态 | 实验 |
+| [`gmeter`](apps/gmeter) | 骑行加速度计：去重力 + 滤波 + 零偏标定，圆屏双极性气泡 | 稳定 |
+| [`watch`](apps/watch) | 多功能怀表：指针表盘 + 秒表 + 倒计时，SNTP 校时 | 稳定 |
+| [`game`](apps/game) | 音乐 + 律动弹球：一个进程两页，切页不断音 | 实验 |
+| [`plane`](apps/plane) | 长空：IMU 俯仰/滚转控制的竖版躲避小游戏 | 实验 |
+| [`xiaozhi`](apps/xiaozhi) | 小智语音助手：原生 ESP-IDF + WebSocket 对话 + 表情动画 | 稳定 |
+| [`labs/music`](labs/music) | 历史上的独立音乐 app，已被 `game` 的音乐页取代 | 归档 |
+| [`labs/xiaozhi-ui`](labs/xiaozhi-ui) | ESP-Brookesia JS 版小智前端，被原生版取代 | 归档 |
+
+## 加一个自己的 app
+
+```bash
+python tools/aictl.py new my-app --name "我的应用"
+python tools/aictl.py check my-app
+```
+
+生成的结构见 [`examples/hello-app`](examples/hello-app)。三个硬要求：
+
+1. **`app.json`**——契约（id / 版本 / 需要的板级能力）。`aictl check` 会校验它和目录名、
+   `CMakeLists.txt` 的 `project()`、分区表副本、BSP 依赖是否一致，任一项不符直接失败。
+2. **必须链接 `components/boot_switch`** 并在最前面 `boot_switch_init()`；
+   首帧出来之后 `boot_switch_mark_boot_ok()`。不链接就回不到 selector。
+3. **`partitions.csv` 必须是 `partitions/fleet.csv` 的逐字节副本**——分区表只有一份真源，
+   `aictl check` 会对比哈希。
+
+## 共享组件：别各写一套
+
+| 组件 | 用途 |
+| --- | --- |
+| `boot_switch` | 长按 BOOT 回 selector + 连续启动失败回退（**必选**） |
+| `ui_bg` | 30° 斜向渐变背景，selector 与各 app 共用同一张 PSRAM 图 |
+| `cjk_font` | 中文字库（2MB，放 storage 分区，`cjk_font_or(px, &montserrat_XX)`） |
+| `face_avatar` | 拟人表情（PC 上转成裸像素，固件不开 PNG 解码器） |
+| `remote_image` | 异步下载 + JPEG 解码（专辑封面） |
+| `audio_player` / `music_ui` | 三段流水 + 512KB 抖动缓冲 / 播放器界面 |
+| `tap_gesture` | 点击/滑动判定（分页手势） |
+| `app_settings` / `wifi_config` | 跨 app 的亮度设置与配网凭证（存同一份 NVS） |
+
+## 必须知道的四个坑
+
+1. **永远不要 `idf.py flash`。** 它固定写 `0x20000`，那里是 selector；覆盖后长按 BOOT 也回不去。
+   烧 app 只有 `aictl deploy`（或 `tools/flash_app.ps1`）。
+2. **设备从哪个槽启动由 `otadata` 决定。** `ota_seq` 奇→`ota_0`、偶→`ota_1`。
+   只写 `ota_0` 而设备当前在 `ota_1`，"刷成功了"却完全不生效——`aictl verify --port` 会直接告诉你
+   每个槽里是什么版本、otadata 选了谁。
+3. **分区表有三处副本**（`partitions/fleet.csv`、各 app 的 `partitions.csv`、脚本里的偏移）。
+   脚本已改成运行时解析，只剩 app 里的副本靠 `aictl check` 卡住漂移。
+4. **一次 flush 的脏区数量超过 `LV_INV_BUF_SIZE`（32）会退化成逐块写入**，
+   表现为整圈元素重影。要么把脏区合并（整页宽 × 纵向窄带），要么减少每帧脏区数。
+
+## 文档
+
+- [多 app 镜像管理方案](docs/zh/multi-app-image-management.md)：分区布局、镜像库结构、启动切换流程、
+  为什么没走 Brookesia 融合
+- [plane 体感避障飞机](docs/zh/plane-game-design.md)：倾斜控制、障碍与计分的几何证明、逐帧脏区预算
+- [music app 开发记录](docs/zh/music-app-development.md)：DLNA 投屏链路、圆周律动、音画同步
+- 契约：[`docs/contract/app.schema.json`](docs/contract/app.schema.json)、[`board.schema.json`](docs/contract/board.schema.json)
+
+## 许可
+
+[MIT](LICENSE)。`components/` 下的托管依赖（LVGL、Waveshare BSP 等）按各自许可。

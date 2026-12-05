@@ -1,0 +1,19 @@
+{
+  "$schema": "../../docs/contract/app.schema.json",
+  "id": "plane",
+  "name": "长空",
+  "version": "0.1.0",
+  "summary": "IMU 俯仰/滚转控制的竖版躲避小游戏",
+  "board": "esp32s3-amoled175",
+  "project": "plane",
+  "requires": [
+    "display",
+    "touch",
+    "imu"
+  ],
+  "assets": [
+    "icon-plane@132.png"
+  ],
+  "status": "experimental",
+  "docs": "README.md"
+}

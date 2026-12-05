@@ -1,0 +1,22 @@
+{
+  "$schema": "../../docs/contract/app.schema.json",
+  "id": "game",
+  "name": "重力小球",
+  "version": "0.9.3",
+  "summary": "IMU 控制的重力小球 + 音乐律动页（共享 audio_player / music_ui）",
+  "board": "esp32s3-amoled175",
+  "project": "game",
+  "requires": [
+    "display",
+    "touch",
+    "imu",
+    "audio_out",
+    "wifi",
+    "fs_storage"
+  ],
+  "assets": [
+    "icon-game@132.png"
+  ],
+  "status": "experimental",
+  "docs": "README.md"
+}

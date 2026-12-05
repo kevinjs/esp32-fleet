@@ -1,0 +1,23 @@
+{
+  "$schema": "../../docs/contract/app.schema.json",
+  "id": "xiaozhi",
+  "name": "小智语音助手",
+  "version": "0.1.8",
+  "summary": "原生 ESP-IDF 实现的语音助手：WebSocket 对话 + 表情动画",
+  "board": "esp32s3-amoled175",
+  "project": "xiaozhi",
+  "requires": [
+    "display",
+    "wifi",
+    "audio_out",
+    "audio_in",
+    "psram",
+    "fs_storage"
+  ],
+  "assets": [
+    "icon-xiaozhi@132.png",
+    "faces/*"
+  ],
+  "status": "stable",
+  "docs": "README.md"
+}

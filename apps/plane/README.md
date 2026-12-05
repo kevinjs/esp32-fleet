@@ -5,7 +5,7 @@
 
 - 目标硬件：Waveshare ESP32-S3-Touch-AMOLED-1.75C
 - 镜像 id：`plane`，版本 `0.1.0`
-- 设计文档：[`docs/plane-game-design.md`](../docs/plane-game-design.md)
+- 设计文档：[`docs/plane-game-design.md`](../docs/zh/plane-game-design.md)
 
 ## 玩法
 
@@ -75,4 +75,4 @@ cd ..
 1. 脏区只用**整页宽 × 纵向窄带**，绝不用贴着实体的小矩形；判重要带上横向位置，否则纯横向平移会被判成"没变"而不重绘。
 2. 改任何文本（分数、倒计时、提示）都要走 `label_set_str()`：**先按整页宽标带，再改文本**。顺序反了窄框会独立成一次窄窗口写入，数字就会被写成半新半旧的"扯动"样子。
 
-细节与踩坑过程见 [设计文档 6.2 节](../docs/plane-game-design.md)。
+细节与踩坑过程见 [设计文档 6.2 节](../docs/zh/plane-game-design.md)。

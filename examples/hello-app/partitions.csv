@@ -1,0 +1,24 @@
+# Name,     Type, SubType,  Offset,     Size,       Flags
+#
+# 32 MB flash, multi-app image library layout.
+#
+#   factory   0x020000  2 MB   selector launcher (always present, never overwritten
+#                              by app installs -> long-press BOOT always gets back)
+#   ota_0     0x220000  3 MB   run slot A
+#   ota_1     0x520000  3 MB   run slot B
+#   storage   0x820000 21 MB   SPIFFS image library (app-*.bin, icons, font, faces)
+#
+# Two run slots form an A/B cache: switching between the two most recently used
+# apps only rewrites otadata (a few bytes) and reboots -- no 1-2 MB erase/program.
+#
+# Largest app today is xiaozhi at 2.11 MB, so 3 MB per slot leaves ~30% headroom.
+#
+# Keep the copies in esp32_apps/*/partitions.csv, tools/pack_storage.ps1
+# (storage offset) and tools/flash_app.ps1 (slot offsets) in sync with this file.
+nvs,        data, nvs,      0x9000,     0x6000,
+phy_init,   data, phy,      0xF000,     0x1000,
+otadata,    data, ota,      0x10000,    0x2000,
+factory,    app,  factory,  0x20000,    0x200000,
+ota_0,      app,  ota_0,    0x220000,   0x300000,
+ota_1,      app,  ota_1,    0x520000,   0x300000,
+storage,    data, spiffs,   0x820000,   0x1500000,

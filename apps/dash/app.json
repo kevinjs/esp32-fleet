@@ -1,0 +1,13 @@
+{
+  "$schema": "../../docs/contract/app.schema.json",
+  "id": "dash",
+  "name": "车载动态仪表",
+  "version": "0.1.10",
+  "summary": "IMU 驱动的道路/地平线动态仪表，外环六段随加速度呼吸",
+  "board": "esp32s3-amoled175",
+  "project": "dash",
+  "requires": ["display", "imu"],
+  "assets": ["icon-dash@132.png"],
+  "status": "experimental",
+  "docs": "README.md"
+}

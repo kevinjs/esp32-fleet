@@ -1,0 +1,13 @@
+{
+  "$schema": "../../docs/contract/app.schema.json",
+  "id": "gmeter",
+  "name": "骑行加速度计",
+  "version": "1.0.0",
+  "summary": "QMI8658 去重力 + 滤波 + 零偏标定，圆屏双极性气泡",
+  "board": "esp32s3-amoled175",
+  "project": "gmeter",
+  "requires": ["display", "imu"],
+  "assets": ["icon-gmeter@132.png"],
+  "status": "stable",
+  "docs": "README.md"
+}

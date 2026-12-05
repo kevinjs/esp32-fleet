@@ -1,0 +1,6 @@
+dependencies:
+  idf: ">=5.5"
+
+  # 板级支持包：显示 CO5300 466x466、触摸 CST9217、I2C(15/14)、音频 ES8311+ES7210。
+  # 版本必须与 boards/esp32s3-amoled175/board.json 的 bsp.version 一致。
+  waveshare/esp32_s3_touch_amoled_1_75c: "^3.0.0"

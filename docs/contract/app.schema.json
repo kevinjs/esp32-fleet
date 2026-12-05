@@ -1,0 +1,91 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/kevinjs/esp32-fleet/docs/contract/app.schema.json",
+  "title": "esp32-fleet app manifest (apps/<id>/app.json)",
+  "description": "描述一个可安装到镜像库的 app。id 是镜像文件名的唯一标识（app-<id>-<version>.bin），改名等于换一个 app。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "version", "board", "project"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "编辑器用来找 schema 的相对路径，运行时忽略"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,15}$",
+      "description": "小写字母开头，只含小写字母/数字/连字符，≤16 字符。与目录名、镜像文件名一致。"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24,
+      "description": "给人看的名字，可以中文"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "语义化版本。app-<id>-<version>.bin 必须 ≤31 字符（SPIFFS 对象名上限）"
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "一句话说明，用于 README 表格和 aictl apps 输出"
+    },
+    "board": {
+      "type": "string",
+      "description": "目标板卡 id，必须对应 boards/<id>/board.json"
+    },
+    "project": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "ESP-IDF 工程名，必须与 CMakeLists.txt 里的 project(<name>) 一致；构建产物是 build/<project>.bin"
+    },
+    "requires": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/definitions/capability" },
+      "description": "必须存在的板级能力，缺一个就装不上"
+    },
+    "optional": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/definitions/capability" },
+      "description": "有则更好、没有也能跑的能力（用于 matrix 里给出降级说明）"
+    },
+    "assets": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "该 app 依赖的镜像库素材，相对 assets/ 的路径，支持 * 通配。用于 aictl pack 校验是否漏带图标/字库/表情"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["stable", "experimental", "deprecated"],
+      "default": "experimental"
+    },
+    "docs": {
+      "type": "string",
+      "description": "相对 app 目录的说明文档路径，默认 README.md"
+    },
+    "author": { "type": "string" },
+    "license": {
+      "type": "string",
+      "description": "单个 app 的协议（缺省继承仓库根 LICENSE）"
+    }
+  },
+  "definitions": {
+    "capability": {
+      "type": "string",
+      "enum": [
+        "display",
+        "touch",
+        "imu",
+        "audio_out",
+        "audio_in",
+        "wifi",
+        "psram",
+        "fs_storage"
+      ]
+    }
+  }
+}

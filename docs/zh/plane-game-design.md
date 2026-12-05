@@ -1,4 +1,8 @@
 # 长空（plane）· 体感避障飞机 —— 实现方案
+>
+> **目录对照**：本仓库把 selector 放在 `platform/selector`，各 app 放在 `apps/<id>`，
+> 镜像库素材在 `assets/`（原 `storage_src`）。未纳入 v1 发布矩阵的 `music` / `xiaozhi-ui`
+> 在 `labs/` 下，本文中出现的 `music/...`、`storage_src/...` 旧路径按此对应。
 
 - 日期：2026-11-30
 - 目标硬件：Waveshare ESP32-S3-Touch-AMOLED-1.75C（ESP32-S3R8 / 8 MB PSRAM / 32 MB Flash / 466×466 圆屏 / QMI8658 / 无磁力计）
@@ -346,7 +350,7 @@ plane/
 
 ### 7.2 发布到镜像库
 
-按 `docs/multi-app-image-management.md` 的流程，不要 `idf.py flash`：
+按 `docs/zh/multi-app-image-management.md` 的流程，不要 `idf.py flash`：
 
 ```powershell
 cd plane; idf.py build

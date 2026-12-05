@@ -1,0 +1,85 @@
+{
+  "$schema": "../../docs/contract/board.schema.json",
+  "id": "esp32s3-amoled175",
+  "display_name": "Waveshare ESP32-S3-Touch-AMOLED-1.75C",
+  "chip": "esp32s3",
+  "flash_mb": 32,
+  "psram_mb": 8,
+  "capabilities": [
+    "display",
+    "touch",
+    "imu",
+    "audio_out",
+    "audio_in",
+    "wifi",
+    "psram",
+    "fs_storage"
+  ],
+  "display": {
+    "size_in": 1.75,
+    "shape": "round",
+    "resolution": [466, 466],
+    "driver": "co5300",
+    "bus": "qspi",
+    "color_format": "rgb565",
+    "mirror": false,
+    "swap_xy": false
+  },
+  "input": {
+    "touch": {
+      "driver": "cst9217",
+      "bus": "i2c",
+      "address": "0x5a",
+      "points": 1
+    },
+    "buttons": [
+      {
+        "name": "boot",
+        "gpio": 0,
+        "active_low": true,
+        "long_press_ms": 3000,
+        "function": "长按 3s 回 selector；短按由当前 app 自己定义"
+      }
+    ]
+  },
+  "sensors": {
+    "imu": {
+      "model": "qmi8658",
+      "bus": "i2c",
+      "address": "0x6b",
+      "axes": 6,
+      "note": "陀螺零偏/安装矩阵需在设备上标定，标定值存 nvs"
+    }
+  },
+  "audio": {
+    "codec": "es8311",
+    "mic": "es7210",
+    "sample_rate": 16000,
+    "note": "I2S：SCLK 9 / MCLK 16 / LCLK 45 / DOUT 8 / DSIN 10 / PA 46"
+  },
+  "i2c": {
+    "sda": 15,
+    "scl": 14,
+    "note": "触摸、音频、IMU、PMIC 共用一条总线"
+  },
+  "bsp": {
+    "component": "waveshare/esp32_s3_touch_amoled_1_75c",
+    "version": "^3.0.0"
+  },
+  "partition_table": "partitions/fleet.csv",
+  "geometry": {
+    "cx": 233,
+    "cy": 233,
+    "design_scale": 1.0,
+    "note": "UI 按 466x466 圆屏设计；cx/cy 是圆心，不是 DPI 缩放后的值"
+  },
+  "tools": {
+    "flash_baud": 921600,
+    "port_default": {
+      "win32": "COM3",
+      "linux": "/dev/ttyACM0",
+      "darwin": "/dev/cu.usbmodem1101"
+    },
+    "note": "USB-Serial-JTAG，抓日志不要拉 DTR/RTS（会复位）"
+  }
+}

@@ -2459,7 +2459,7 @@ static void invalidate_seg(int i)
      *
      * 横向一律整页宽：这块屏（CO5300 + QSPI + partial）对非整页宽的窗口写入
      * 不可靠 —— 元素会被写成半新半旧，看着就是"被扯动/位移 1~2 px"。
-     * plane 那边踩过同一个坑（docs/plane-game-design.md 6.2），结论一样。
+     * plane 那边踩过同一个坑（docs/zh/plane-game-design.md 6.2），结论一样。
      */
     const seg_spr_t *g = &s_seg[i];
     if (g->canvas == NULL) {

@@ -8,7 +8,7 @@
  * 早前几轮把几个未知量钉死了，改动时别踩回去：
  *   1) 这块屏（CO5300 + QSPI，无 TE）上，**定宽窗口**（300px 宽）写入会留
  *      残影/错位 —— 结论（0.1.5）：会。脏区一律整页宽 × 纵向窄带，
- *      与 plane 的结论一致（docs/plane-game-design.md 6.2），B 模式已删除。
+ *      与 plane 的结论一致（docs/zh/plane-game-design.md 6.2），B 模式已删除。
  *   2) 脏区的 y 端点必须落在 UI_FLUSH_LINES(48) 的网格上，否则 LVGL 切窗口的
  *      边界会随脏区 y1 平移 2 px（详见 dash_scene.c 的 BAND_Y_GRID）。
  *      **改 UI_FLUSH_LINES 必须同步改 BAND_Y_GRID。**

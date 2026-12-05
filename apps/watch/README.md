@@ -18,7 +18,7 @@ idf.py build
 ```
 
 **禁止 `idf.py flash`**：它固定写 `0x20000`（factory = selector），会覆盖启动选择器。
-正确发布流程见 [`../docs/multi-app-image-management.md`](../docs/multi-app-image-management.md)：
+正确发布流程见 [`../docs/zh/multi-app-image-management.md`](../docs/zh/multi-app-image-management.md)：
 
 ```powershell
 copy build\watch.bin ..\assets\app-watch-0.1.0.bin   # 一个 id 只能留一份 .bin

@@ -2,7 +2,7 @@
  * 长空（plane）· 所有可调参数
  *
  * 手感参数（死区、满偏角、曲线指数）只能真机试，这里给的是起点，
- * 对应 docs/plane-game-design.md 第 3.5 节。
+ * 对应 docs/zh/plane-game-design.md 第 3.5 节。
  */
 #pragma once
 

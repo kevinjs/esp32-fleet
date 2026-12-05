@@ -4,7 +4,7 @@
  * 每个应用都必须链接本组件，否则进入应用后无法回到 factory 里的启动选择器
  * （bootloader 直接跳 otadata 指向的槽，不会经过 factory）。
  *
- * 方案说明见 docs/multi-app-image-management.md
+ * 方案说明见 docs/zh/multi-app-image-management.md
  */
 #pragma once
 

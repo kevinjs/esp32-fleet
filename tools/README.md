@@ -1,78 +1,87 @@
 # 工具
 
-多 app 镜像方案配套脚本。分区表见 [`../partitions/fleet.csv`](../partitions/fleet.csv)，方案说明见 [`../docs/multi-app-image-management.md`](../docs/multi-app-image-management.md)。
+**入口只有一个**：[`aictl.py`](aictl.py)（Python 3.8+，只依赖标准库 + 可选 Pillow）。
+PowerShell 脚本是 Windows 上的便捷封装，两者行为一致——偏移和大小上限都从
+[`../partitions/fleet.csv`](../partitions/fleet.csv) 解析，脚本里不写死。
 
-| 脚本 | 用途 |
+方案说明见 [`../docs/zh/multi-app-image-management.md`](../docs/zh/multi-app-image-management.md)。
+
+## aictl 命令
+
+| 命令 | 用途 |
 | --- | --- |
-| `flash_app.ps1` | 按槽位烧录 app（`ota_0` 或 `factory`/selector），不动 nvs |
-| `pack_storage.ps1` | 收集 app / 图标 / 字库 / 表情 / 音频素材 → 生成 manifest → `spiffsgen.py` 打包 → 可选烧录 storage（图标支持 `icon-<id>@<px>.png` 满幅输出，表情来自 `assets/faces/`，`music-*.wav` 原样进镜像） |
-| `make_app_icon.ps1` | 把透明底卡通形象做成 selector 磁贴图标（256×256 源图）；`-SubjectCover` 头像铺满卡片、`-NoCard` 去掉卡片底只留圆角裁切头像 |
-| `capture_log.ps1` | 抓串口日志到 `logs/`，实时高亮 E/W，结束打印统计 |
-| `log_summary.ps1` | 汇总一份日志：级别 / tag 统计、关键字命中、`trace` 探针结论 |
+| `aictl doctor` | 环境自检：`IDF_PATH`、`idf.py`、`spiffsgen.py`、esptool、Pillow、分区表副本一致性 |
+| `aictl boards` | 列出板卡（来自 `boards/*/board.json`） |
+| `aictl apps [--board X]` | 列出 app，并标出该板卡缺哪个能力 |
+| `aictl matrix` | 板卡 × app 兼容矩阵 |
+| `aictl check [id...]` | 契约校验，**失败退出码 1**，可直接当 CI 门禁 |
+| `aictl new <id>` | 从 `examples/hello-app` 脚手架一个新 app |
+| `aictl build <id>\|all` | 构建（内部先跑 check），产物落到 `build/<board>/<id>.bin` |
+| `aictl deploy <id> --slot 0\|1\|selector\|layout` | **唯一烧录路径**，写入前按分区表校验大小 |
+| `aictl pack [--flash]` | 打包镜像库；`--flash` 顺带写入 `storage` |
+| `aictl verify --port COM3` | 回读 otadata 与三个槽的 app 描述，告诉你设备实际会启动谁 |
+
+所有命令都支持 `--json`，输出统一信封：
+
+```json
+{ "ok": true, "code": "OK", "command": "check", "data": {}, "errors": [], "warnings": [] }
+```
+
+错误码：`E_USAGE` `E_DEPS` `E_BOARD_UNKNOWN` `E_BOARD_MISSING_CAP` `E_CONTRACT`
+`E_BUILD` `E_FLASH` `E_PACK` `E_HEALTH`。
+
+`deploy` 只认白名单里的偏移（`0x0` / `0x8000` / `0x20000` / `0x220000` / `0x520000` / `0x820000`）。
+`0x10000`（otadata）故意不在里面——那是 bootloader 自己写的，手改只会把设备搞成砖。
 
 ## 固定偏移
 
-下表由 `partitions/fleet.csv` 解析得出（脚本运行时读取，不写死）：
-
 | 目标 | 分区 | 偏移 | 大小 | 写入方式 |
 | --- | --- | --- | --- | --- |
-| bootloader + 分区表 | — | `0x0` / `0x8000` | — | `flash_app.ps1 -Slot layout` |
-| selector | `factory` | `0x20000` | 2MB | `flash_app.ps1 -Slot selector` |
-| 运行槽 A | `ota_0` | `0x220000` | 3MB | `flash_app.ps1 -Slot 0` |
-| 运行槽 B | `ota_1` | `0x520000` | 3MB | `flash_app.ps1 -Slot 1` |
-| 镜像库 | `storage` | `0x820000` | 21MB | `pack_storage.ps1 -Flash` |
+| bootloader + 分区表 | — | `0x0` / `0x8000` | — | `deploy --slot layout` |
+| selector | `factory` | `0x20000` | 2MB | `deploy --slot selector` |
+| 运行槽 A | `ota_0` | `0x220000` | 3MB | `deploy --slot 0` |
+| 运行槽 B | `ota_1` | `0x520000` | 3MB | `deploy --slot 1` |
+| 镜像库 | `storage` | `0x820000` | 21MB | `aictl pack --flash` |
 
-**换分区表后必须重烧 `-Slot layout`。** 只烧 app 不烧分区表，bootloader 会按旧布局找 app，表现为 `Factory app partition is not bootable`。
-
-> selector 还没写出来之前，应用先烧到 `-Slot selector`（otadata 为空时 bootloader 会启动 factory）。selector 落地后，应用改烧 `-Slot 0`，由 selector 选启动。
+**换分区表后必须重烧 `--slot layout`。** 只烧 app 不烧分区表，bootloader 会按旧布局找 app，
+表现为 `Factory app partition is not bootable`。
 
 ## 日常流程
 
-```powershell
-# 0. 首次 / 换过分区表：写 bootloader 与分区表
-cd ..\platform\selector
-idf.py build
-..\tools\flash_app.ps1 -Bin build\selector.bin -Slot layout -Port COM3
+```bash
+# 环境
+python tools/aictl.py doctor
 
-# 1. 构建 selector（首次）
-cd ..\platform\selector
-idf.py build
-..\tools\flash_app.ps1 -Bin build\selector.bin -Slot selector -Port COM3
+# 构建 + 写运行槽（调试）
+python tools/aictl.py build dash
+python tools/aictl.py deploy dash --slot 0 --port COM3
 
-# 2. 构建 app（不要 idf.py flash）
-cd ..\apps\gmeter
-idf.py build
+# 发布进镜像库（用户视角）
+python tools/aictl.py check dash
+cp build/esp32s3-amoled175/dash.bin assets/app-dash-0.1.10.bin
+python tools/aictl.py pack --flash --port COM3
 
-# 3. 写到运行槽，直接启动
-cd ..\tools
-.\flash_app.ps1 -Bin ..\gmeter\build\gmeter.bin -Slot 0 -Port COM3
-
-# 4. 更新镜像库：复制进 assets，打包并烧录
-Copy-Item ..\gmeter\build\gmeter.bin ..\assets\app-gmeter-1.0.0.bin
-.\pack_storage.ps1 -Flash -Port COM3
+# 设备起不来时：看 otadata 选了哪个槽、槽里是什么版本
+python tools/aictl.py verify --port COM3
 ```
 
-## 抓日志
+Windows 等价命令：
 
 ```powershell
-cd ..\tools
-# 先跑脚本，再从 selector 里点选安装 app —— 连启动日志一起抓到
-.\capture_log.ps1 -Seconds 40
-# 抓完直接看结论，不用逐行翻
-.\log_summary.ps1 -Path ..\logs\game-20261129-101500.log
+.\tools\flash_app.ps1 -Bin .\build\esp32s3-amoled175\dash.bin -Slot 0 -Port COM3
+.\tools\pack_storage.ps1 -Flash -Port COM3
 ```
 
-- 设备是 USB-Serial-JTAG，波特率只是占位（CDC 不看）；脚本不动 DTR/RTS，这两根线在 S3 上会触发复位/进下载模式。
-- 端口被 `idf.py monitor`、串口助手占用时打不开，先关掉。
-- `game` 里挂了个临时 flush 探针（`main/ui_trace.c`），每秒打一行
-  `trace: covered=.. miss=.. white=.. reject=..`；`log_summary.ps1` 会把最后一行翻译成结论
-  （`miss` → 旧位置没进 flush 列表；`white` → 刷过了但像素里还有旧内容；都 0 → 问题在面板侧）。
-  定位完删掉 `ui_trace.c` / `ui_trace.h`，以及 `CMakeLists.txt` 和 `game_ui.c` 里的调用。
+## PowerShell 脚本
 
-## 注意
+| 脚本 | 用途 |
+| --- | --- |
+| [`flash_app.ps1`](flash_app.ps1) | 按槽位烧录（`ota_0` / `ota_1` / `factory` / 布局），不动 nvs；偏移从分区表解析 |
+| [`pack_storage.ps1`](pack_storage.ps1) | 收集 app / 图标 / 字库 / 表情 / 音频 → 生成 manifest → `spiffsgen.py` 打包 → 可选烧录。图标与表情的 PNG→LVGL 转换用 `System.Drawing`，**不需要 Pillow** |
+| [`make_app_icon.ps1`](make_app_icon.ps1) | 把透明底卡通形象做成 selector 磁贴图标；`-SubjectCover` 铺满卡片、`-NoCard` 只留圆角裁切 |
+| [`prep_tiles.ps1`](prep_tiles.ps1) | 设计原图 → 396² 满幅磁贴（裁包围盒 → 分级降采样 → 清噪点 → 底部压暗） |
+| [`capture_log.ps1`](capture_log.ps1) | 抓串口日志到 `logs/`，实时高亮 E/W，结束打印统计（**不拉 DTR/RTS**，否则会复位设备） |
+| [`log_summary.ps1`](log_summary.ps1) | 汇总一份日志：级别 / tag 统计、关键字命中、`trace` 探针结论 |
 
-- **永远不要用 `idf.py flash`**：分区表里有 `factory`，IDF 会把 app 烧到 `0x20000`，覆盖 selector。
-- `pack_storage.ps1` 用 IDF 自带的 `spiffsgen.py`，不需要额外安装 `mklittlefs`；但必须在 ESP-IDF 环境里跑（需要 `IDF_PATH` 和 `python`）。
-- SPIFFS 参数（page 512 / block 4096 / obj-name 32 / meta 4）必须和 selector 的 `sdkconfig` 一致，脚本里已固定，不要单独改。page 用 512 是因为 21MB 分区在 256B 页下会超过 `spiffs_page_ix` 的 65535 上限。
-- `manifest.json` 里的 `partition_table` 是 `partitions/fleet.csv` 的 SHA256 前 8 位；改了分区表要重新打包。
-- `assets/` 里**一个 app id 只能有一份** `.bin`，否则脚本报「存在重复 app id」；换版本时旧的挪进 `assets/_archive/`（脚本不递归子目录，归档件不会被打进镜像）。
+Linux / macOS 上没有 PowerShell 也能全流程跑：`aictl pack` 用 Pillow 做同样的 PNG 转换
+（`pip install pillow`），`aictl deploy` 自己调 esptool。

@@ -1,0 +1,180 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/kevinjs/esp32-fleet/docs/contract/board.schema.json",
+  "title": "esp32-fleet board descriptor (boards/<id>/board.json)",
+  "description": "板卡的客观事实：芯片、屏幕、按键、传感器、BSP 组件。这是唯一真源——SKILL.md 和 app 代码里都不要重复这些数字。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "display_name",
+    "chip",
+    "flash_mb",
+    "psram_mb",
+    "capabilities",
+    "bsp",
+    "partition_table"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,31}$",
+      "description": "板卡 id，与目录名一致"
+    },
+    "display_name": { "type": "string" },
+    "chip": {
+      "type": "string",
+      "enum": ["esp32", "esp32s2", "esp32s3", "esp32c3", "esp32c6", "esp32p4"]
+    },
+    "flash_mb": { "type": "integer", "minimum": 2 },
+    "psram_mb": { "type": "integer", "minimum": 0 },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "display",
+          "touch",
+          "imu",
+          "audio_out",
+          "audio_in",
+          "wifi",
+          "psram",
+          "fs_storage"
+        ]
+      }
+    },
+    "display": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resolution", "driver"],
+      "properties": {
+        "size_in": { "type": "number" },
+        "shape": { "type": "string", "enum": ["round", "rect"] },
+        "resolution": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "driver": { "type": "string" },
+        "bus": { "type": "string", "enum": ["spi", "qspi", "rgb", "mipi-dsi", "i80"] },
+        "color_format": { "type": "string" },
+        "mirror": { "type": "boolean" },
+        "swap_xy": { "type": "boolean" }
+      }
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "touch": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "driver": { "type": "string" },
+            "bus": { "type": "string", "enum": ["i2c", "spi"] },
+            "address": { "type": "string" },
+            "points": { "type": "integer" }
+          }
+        },
+        "buttons": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "gpio"],
+            "properties": {
+              "name": { "type": "string" },
+              "gpio": { "type": "integer" },
+              "active_low": { "type": "boolean" },
+              "long_press_ms": { "type": "integer" },
+              "function": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "sensors": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "imu": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["model"],
+          "properties": {
+            "model": { "type": "string" },
+            "bus": { "type": "string" },
+            "address": { "type": "string" },
+            "axes": { "type": "integer" },
+            "note": { "type": "string" }
+          }
+        }
+      }
+    },
+    "audio": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "codec": { "type": "string" },
+        "mic": { "type": "string" },
+        "sample_rate": { "type": "integer" },
+        "note": { "type": "string" }
+      }
+    },
+    "i2c": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sda": { "type": "integer" },
+        "scl": { "type": "integer" },
+        "note": { "type": "string" }
+      }
+    },
+    "bsp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["component", "version"],
+      "properties": {
+        "component": {
+          "type": "string",
+          "description": "托管组件名，如 waveshare/esp32_s3_touch_amoled_1_75c"
+        },
+        "version": {
+          "type": "string",
+          "description": "版本约束，必须与各 app 的 main/idf_component.yml 一致"
+        }
+      }
+    },
+    "partition_table": {
+      "type": "string",
+      "description": "相对仓库根的分区表路径，所有 app 的 partitions.csv 必须与它逐字节一致"
+    },
+    "geometry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cx": { "type": "number" },
+        "cy": { "type": "number" },
+        "design_scale": { "type": "number" },
+        "note": { "type": "string" }
+      }
+    },
+    "tools": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "flash_baud": { "type": "integer" },
+        "port_default": {
+          "type": "object",
+          "description": "按平台给默认串口（键为 sys.platform：win32 / linux / darwin）",
+          "additionalProperties": { "type": "string" }
+        },
+        "note": { "type": "string" }
+      }
+    }
+  }
+}

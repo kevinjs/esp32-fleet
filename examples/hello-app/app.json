@@ -1,0 +1,13 @@
+{
+  "$schema": "../../docs/contract/app.schema.json",
+  "id": "hello",
+  "name": "Hello",
+  "version": "0.1.0",
+  "summary": "最小可安装 app：一行字 + 长按 BOOT 回 selector",
+  "board": "esp32s3-amoled175",
+  "project": "hello",
+  "requires": ["display"],
+  "assets": [],
+  "status": "experimental",
+  "docs": "README.md"
+}

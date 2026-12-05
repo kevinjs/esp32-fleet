@@ -1,0 +1,20 @@
+{
+  "$schema": "../../docs/contract/app.schema.json",
+  "id": "watch",
+  "name": "多功能怀表",
+  "version": "0.2.4",
+  "summary": "指针表盘（刻度 + 日期窗）+ 秒表 + 倒计时",
+  "board": "esp32s3-amoled175",
+  "project": "watch",
+  "requires": [
+    "display",
+    "touch",
+    "wifi",
+    "fs_storage"
+  ],
+  "assets": [
+    "icon-watch@132.png"
+  ],
+  "status": "stable",
+  "docs": "README.md"
+}
