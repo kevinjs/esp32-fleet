@@ -1216,6 +1216,14 @@ def main(argv=None):
             if exc.data.get("tail"):
                 sys.stderr.write(str(exc.data["tail"]) + "\n")
         return 1
+    except json.JSONDecodeError as exc:
+        msg = "JSON 解析失败：%s（第 %d 行）" % (exc.msg, exc.lineno)
+        if args.json:
+            print(json.dumps(envelope(False, E_CONTRACT, None,
+                                      [{"msg": msg}]), ensure_ascii=False, indent=2))
+        else:
+            sys.stderr.write("[%s] %s\n" % (E_CONTRACT, msg))
+        return 1
     except KeyboardInterrupt:
         return 130
 

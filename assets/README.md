@@ -46,24 +46,28 @@ manifest.json               # 脚本自动生成，不要手改
 - **一个 id 只能有一份 `.bin`**（`pack_storage.ps1` 遇到同 id 多版本会直接报错），
   换版本时把旧的挪进 `_archive/`
 
-## 当前镜像库（2026-11-22）
+## 当前镜像库里有什么
 
-| 文件 | 大小 | 说明 |
-| --- | --- | --- |
-| `app-xiaozhi-0.1.8.bin` | 2,117,824 B | 小智语音助手；共享表情包（192px 图片表情）+ selector 同款渐变背景 |
-| `app-gmeter-1.0.0.bin` | 745,312 B | 骑行加速度计 |
-| `app-watch-0.1.6.bin` | 1,418,000 B | 怀表：指针表盘（刻度数字 + 日期窗）+ 秒表；watch 0.1.6 = sha256 `5c44c91c8c81…` |
-| `app-music-0.1.0.bin` | 1,870,048 B | 音乐播放器 / DLNA 投屏音箱（MP3/FLAC，本地 WAV 可选）+ 圆周律动 + 专辑封面；music 0.1.0 = sha256 `36364e6cac6f…`；未投屏时显示「未投屏」 |
-| `icon-{game,watch,gmeter,xiaozhi,settings}@132.png` | 各 320~410 KB | 整幅磁贴源图（396²，圆角/高光/底色/主体全烘焙）；`tools/prep_tiles.ps1` 从 `_source/` 的 1254² 原图生成；打包时转成 132×132 的 `icon-<id>.bin`（69,708 B/张） |
-| `font-cjk.ttf` | 2,111,252 B | CJK 共享字库（selector 与所有 app 共用） |
-| `faces/face-*.png` | 10 张，1.9 MB | 共享表情包源图（396² PNG + Alpha）；打包时转成 192×192 的 `face-<name>.bin`，10 张共 1,474,680 B |
+**不要在这里维护清单**——它一定会过期。查当前状态：
 
-> 镜像库不再放 `music-test48k.wav`（试音曲）。music app 现在只做投屏音箱：
-> 没收到投屏时显示「未投屏」。要放本地曲目，自己丢一个 `music-<名字>.wav`
-> （48 kHz / 16 bit / 单声道，文件名 ≤31 字符）进来重打包即可，不用重编 app。
+```bash
+python tools/aictl.py apps          # 每个 app 的 id / 版本 / 状态
+python tools/aictl.py check         # 素材是否齐全（图标、表情、字库缺失会给 warning）
+python tools/aictl.py pack          # 打包，日志里打印每个 app 的 size 与 sha256 前 12 位
+```
 
-`manifest.json` 由脚本生成，不进仓库；最近一次打包（2026-11-22）：`partition_table=1a71e702`，
-xiaozhi 0.1.8 = sha256 `e76ca2e56305…`，music 0.1.0 = `36364e6cac6f…`。
+打包日志会打印每个 app 的 size 与 sha256 前 12 位，`manifest.json` 里的
+`partition_table` 是分区表指纹——换了分区表就必须重打镜像库。
+
+## 共享素材
+
+| 素材 | 说明 |
+| --- | --- |
+| `icon-<id>@132.png` | 整幅磁贴（396²，圆角/高光/底色/主体全烘焙），由 `tools/prep_tiles.ps1` 从 `_source/` 的 1254² 原图生成；打包时转成 132×132 的 `icon-<id>.bin` |
+| `font-cjk.ttf` | CJK 共享字库（约 2.1MB），selector 与所有 app 共用；**本地生成，不入库**（`apps/xiaozhi/scripts/gen_cjk_font.py`） |
+| `faces/face-*.png` | 共享表情包源图（396² PNG + Alpha），打包时转成 192×192 的 `face-<name>.bin` |
+| `music-*.wav` | 可选音频素材，原样进镜像。默认不放：`game` 没收到投屏时显示「未投屏」。要放本地曲目就丢一个 48 kHz / 16 bit / 单声道、文件名 ≤31 字符的 WAV 进来重打包，不用重编 app |
+
 
 ## `_archive/`
 

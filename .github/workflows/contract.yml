@@ -1,0 +1,21 @@
+name: contract
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # 只跑契约校验：不需要 ESP-IDF，也不下载任何托管组件，几秒钟出结果。
+      # 构建放在本地 / 将来单独的 build matrix 里，不在这里拖 CI。
+      - name: aictl check
+        run: python tools/aictl.py check --json
