@@ -8,7 +8,7 @@ Everything below runs on one ESP32-S3 round display (Waveshare ESP32-S3-Touch-AM
   diagonal-gradient UI, status bar (Wi-Fi / clock / battery), settings page.
 - **Any number of apps of any size** — each app is its own ESP-IDF project. The build artifact goes into a
   21 MB SPIFFS **image library** (`storage` partition); tapping it in the selector installs it into a run slot
-  in about 1–3 s.
+  and boots it (about 2–3 s for a 700 KB app).
 - **A/B run slots** — switching between the two most recent apps rewrites only `otadata` (a few bytes).
 - **Hold BOOT for 3 s** always returns to the selector, and a firmware that fails to boot has an automatic
   fallback after N attempts.

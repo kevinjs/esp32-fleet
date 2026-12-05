@@ -7,7 +7,7 @@ English: [`docs/en/README.md`](docs/en/README.md)
 一块 ESP32-S3 圆屏（Waveshare ESP32-S3-Touch-AMOLED-1.75C，466×466）上跑：
 
 - **一个常驻启动器**（selector，写在 `factory` 分区，永远不被覆盖）——斜向渐变界面、顶部状态栏（Wi-Fi / 时间 / 电量）、设置页；
-- **任意数量、任意大小的 app**——每个 app 是独立的 ESP-IDF 工程，编译产物放进 21MB 的 SPIFFS **镜像库**（`storage` 分区），在 selector 里点一下，1~3 秒装完就启动；
+- **任意数量、任意大小的 app**——每个 app 是独立的 ESP-IDF 工程，编译产物放进 21MB 的 SPIFFS **镜像库**（`storage` 分区），在 selector 里点一下，装完就启动（700KB 的 app 约 2~3 秒）；
 - **A/B 双运行槽**——来回切最近用过的两个 app 只重写 otadata（几个字节），不产生擦写；
 - **长按 BOOT 3 秒**永远能回到 selector，坏固件还有连续启动失败自动回退。
 
