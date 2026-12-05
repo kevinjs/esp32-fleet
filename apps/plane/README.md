@@ -7,6 +7,8 @@
 - 镜像 id：`plane`，版本 `0.1.0`
 - 设计文档：[`docs/plane-game-design.md`](../docs/zh/plane-game-design.md)
 
+<img src="screenshot.png" width="320">
+
 ## 玩法
 
 | 阶段 | 说明 |

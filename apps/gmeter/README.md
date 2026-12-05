@@ -4,6 +4,8 @@
 
 当前为**阶段二**：屏幕气泡界面 + 串口数据流。阶段一（纯串口探测）已完成，数据质量验证通过。
 
+<img src="screenshot.png" width="320">
+
 | 项 | 内容 |
 | --- | --- |
 | 硬件 | Waveshare ESP32-S3-Touch-AMOLED-1.75C（ESP32-S3R8 / 8MB PSRAM / 32MB Flash / 466×466 AMOLED） |

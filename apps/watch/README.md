@@ -2,6 +2,8 @@
 
 466×466 圆形 AMOLED 上的「表盘 + 秒表」。离线可用，联网后自动校时。
 
+<img src="screenshot.png" width="320">
+
 | 项 | 内容 |
 | --- | --- |
 | 硬件 | Waveshare ESP32-S3-Touch-AMOLED-1.75C（ESP32-S3R8 / 8MB PSRAM / 32MB Flash / 466×466 AMOLED） |
