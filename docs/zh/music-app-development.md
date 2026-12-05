@@ -1,7 +1,7 @@
 # music app 开发过程记录（DLNA 投屏 + 圆周律动）
 >
 > **目录对照**：本仓库把 selector 放在 `platform/selector`，各 app 放在 `apps/<id>`，
-> 镜像库素材在 `assets/`（原 `storage_src`）。未纳入 v1 发布矩阵的 `music` / `xiaozhi-ui`
+> 镜像库素材在 `assets/`（原 `storage_src`）。未纳入 v1 发布矩阵的 `music`
 > 在 `labs/` 下，本文中出现的 `music/...`、`storage_src/...` 旧路径按此对应。
 
 记录 `esp32_apps/music` 从"只放本地 WAV"做到"当 QQ 音乐投屏音箱 + 屏幕圆周律动"的过程，

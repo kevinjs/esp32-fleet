@@ -42,7 +42,7 @@ tools/*.ps1               Windows 便捷封装（烧录/打包/抓日志）
 docs/contract/            app 与 board 的 JSON Schema
 docs/zh/ docs/en/         设计文档与踩坑记录
 examples/hello-app/       最小可安装 app（aictl new 的模板）
-labs/                     未纳入 v1 的历史工程（music / xiaozhi-ui）
+labs/                     未纳入 v1 的历史工程（music）
 ```
 
 ## 上手
@@ -85,7 +85,6 @@ Windows 用户可以用 `tools\pack_storage.ps1 -Flash`、`tools\flash_app.ps1`�
 | [`plane`](apps/plane) | 长空：IMU 俯仰/滚转控制的竖版躲避小游戏 | 实验 |
 | [`xiaozhi`](apps/xiaozhi) | 小智语音助手：原生 ESP-IDF + WebSocket 对话 + 表情动画 | 稳定 |
 | [`labs/music`](labs/music) | 历史上的独立音乐 app，已被 `game` 的音乐页取代 | 归档 |
-| [`labs/xiaozhi-ui`](labs/xiaozhi-ui) | ESP-Brookesia JS 版小智前端，被原生版取代 | 归档 |
 
 ## 加一个自己的 app
 

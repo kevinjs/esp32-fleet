@@ -16,12 +16,6 @@ CMakeFiles/
 *.log
 *.map
 
-# 例外：xiaozhi-ui/build 是刻意入库的产物（ESP-Brookesia 在 CMake configure
-# 阶段直接 file(COPY) 该目录）。目录被忽略后 git 无法再用 ! 恢复其中的文件，
-# 所以必须先重新包含目录本身，再包含目录内容。
-!labs/xiaozhi-ui/build/
-!labs/xiaozhi-ui/build/**
-
 # ---------------------------------------------------------------- 前端产物
 node_modules/
 npm-debug.log*

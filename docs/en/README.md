@@ -46,7 +46,7 @@ tools/aictl.py        the only toolchain entry point (Python, cross-platform)
 tools/*.ps1           thin Windows wrappers (flash / pack / log capture)
 docs/contract/        JSON Schemas for app and board descriptors
 examples/hello-app/   minimal installable app (template for `aictl new`)
-labs/                 historical projects not in the v1 matrix (music, xiaozhi-ui)
+labs/                 historical projects not in the v1 matrix (music)
 ```
 
 ## Quick start
