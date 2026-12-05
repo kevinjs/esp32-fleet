@@ -1,16 +1,16 @@
 # xiaozhi（原生 ESP-IDF 版）
 
 小智语音助手，直接用 `espressif/esp_xiaozhi` + 板级 BSP 实现，**不依赖 ESP-Brookesia**。
-与 `ride-gmeter` 平级：编译成普通 app 镜像，由 `selector` 装进 `ota_0` 启动，长按 BOOT 3 秒回到选择界面。
+与 `gmeter` 平级：编译成普通 app 镜像，由 `selector` 装进 `ota_0` 启动，长按 BOOT 3 秒回到选择界面。
 
-当前发布版：**0.1.8**（`storage_src/app-xiaozhi-0.1.8.bin`，2,117,824 B，sha256 前缀 `e76ca2e56305`）。
-版本号只体现在镜像库文件名里，代码里没有版本宏；发新版时同步改这里和 `storage_src/README.md`。
+当前发布版：**0.1.8**（`assets/app-xiaozhi-0.1.8.bin`，2,117,824 B，sha256 前缀 `e76ca2e56305`）。
+版本号只体现在镜像库文件名里，代码里没有版本宏；发新版时同步改这里和 `assets/README.md`。
 
 ## 结构
 
 ```
 xiaozhi/
-├─ CMakeLists.txt          # 挂 ../components（boot_switch / cjk_font / face_avatar / ui_bg / app_settings / wifi_config）
+├─ CMakeLists.txt          # 挂 ../../components（boot_switch / cjk_font / face_avatar / ui_bg / app_settings / wifi_config）
 ├─ partitions.csv          # fleet.csv 副本，方案 A 不改分区表
 ├─ sdkconfig.defaults
 └─ main/
@@ -39,7 +39,7 @@ cd d:\code\esp32_learning\esp32_apps\xiaozhi
 . $env:IDF_PATH\export.ps1        # 或已导出的 IDF 终端
 idf.py build
 
-# 固件 2.1 MB > factory 的 2 MB，必须烧到 ota_0(8MB) 并切启动分区。
+# 固件 2.1 MB > factory 的 2 MB，必须烧到 ota_0(3MB) 并切启动分区。
 # 日常调试（不经过 selector，最快）：
 .\flash_dev.ps1 -Port COM3
 
@@ -47,14 +47,14 @@ idf.py build
 # 1) 先把镜像写进 ota_0 上机验证
 ..\tools\flash_app.ps1 -Bin build\xiaozhi.bin -Slot 0
 # 2) 确认没问题再发布：旧版本挪进 _archive（同 id 只能留一份）
-New-Item -ItemType Directory ..\storage_src\_archive -Force | Out-Null
-Move-Item ..\storage_src\app-xiaozhi-<旧版本>.bin ..\storage_src\_archive\ -Force
-Copy-Item build\xiaozhi.bin ..\storage_src\app-xiaozhi-0.1.8.bin -Force
+New-Item -ItemType Directory ..\assets\_archive -Force | Out-Null
+Move-Item ..\assets\app-xiaozhi-<旧版本>.bin ..\assets\_archive\ -Force
+Copy-Item build\xiaozhi.bin ..\assets\app-xiaozhi-0.1.8.bin -Force
 # 3) 重写 21MB 镜像库（约 70s，只动 storage 分区）
 ..\tools\pack_storage.ps1 -Flash
 ```
 
-打包日志里会打印每个 app 的 size 和 sha256 前 12 位，和 `storage_src/README.md`
+打包日志里会打印每个 app 的 size 和 sha256 前 12 位，和 `assets/README.md`
 的「当前镜像库」表对一遍即可（0.1.8 = 2,117,824 B / `e76ca2e56305`）。
 
 > **不要用 `idf.py flash`**：它固定把镜像写到 `0x20000`（factory），会**覆盖 selector**。
@@ -62,7 +62,7 @@ Copy-Item build\xiaozhi.bin ..\storage_src\app-xiaozhi-0.1.8.bin -Force
 > 而且旧 app 跑在 factory 上会被 `boot_switch` 当成 selector（`subtype == factory`），
 > 之后再长按 BOOT 直接被忽略。
 >
-> 恢复：`..\tools\flash_app.ps1 -Bin ..\selector\build\selector.bin -Slot selector`，
+> 恢复：`..\tools\flash_app.ps1 -Bin ..\..\platform\selector\build\selector.bin -Slot selector`，
 > 然后擦掉 otadata 让它回落 factory：
 > `python -m esptool --chip esp32s3 -p COM3 erase-region 0x10000 0x2000`
 
@@ -106,7 +106,7 @@ Copy-Item build\xiaozhi.bin ..\storage_src\app-xiaozhi-0.1.8.bin -Force
 
 界面中部是一张**会动的卡通脸**，素材是全设备共用的表情包，放在 `storage` 分区
 （`face-*.bin`，192×192 ARGB8888），由共享组件 `components/face_avatar` 读进 PSRAM。
-素材规格与打包流程见 [`../storage_src/faces/README.md`](../storage_src/faces/README.md)。
+素材规格与打包流程见 [`../assets/faces/README.md`](../assets/faces/README.md)。
 
 | 会话状态 | 表情 | 动效 |
 | --- | --- | --- |
@@ -188,8 +188,8 @@ SPI2 DMA 访问不了 PSRAM。内部 RAM 一旦被别的模块吃光，表现是
 | 环节 | 说明 |
 | --- | --- |
 | 字库文件 | `storage:/font-cjk.ttf`（GB2312 全集子集，2.0 MB，7542 字） |
-| 生成 | `python scripts/gen_cjk_font.py`（系统黑体 + fontTools 裁剪，直接输出到 `../storage_src/`） |
-| 打包 | `tools/pack_storage.ps1` 把 `storage_src/font-*.ttf` 打进 storage 分区 |
+| 生成 | `python scripts/gen_cjk_font.py`（系统黑体 + fontTools 裁剪，直接输出到 `../assets/`） |
+| 打包 | `tools/pack_storage.ps1` 把 `assets/font-*.ttf` 打进 storage 分区 |
 | 运行 | `cjk_font_or(18, ...)` / `cjk_font_or(26, ...)`，见 `xz_ui.c: fonts_init()` |
 | 兜底 | storage 字库缺失 → 内置 1195 字位图字库 → Montserrat |
 
@@ -254,11 +254,11 @@ powershell -File d:\code\esp32_learning\tmp\serial_mon.ps1 -Port COM3 -Seconds 1
   466×466 RGB565 一张图铺 `bg_image`（434 KB PSRAM），与 selector / watch 一致
 - 表情素材本身是透明底，直接叠在渐变上，不需要底板或描边
 - 固件 2,117,824 B；PSRAM 余量 3.33 MB → 2.89 MB，内部 RAM 不变（110 KB）
-- 发布件 `storage_src/app-xiaozhi-0.1.8.bin`（sha256 `e76ca2e56305…`），
+- 发布件 `assets/app-xiaozhi-0.1.8.bin`（sha256 `e76ca2e56305…`），
   0.1.7 归档到 `_archive/`
 
 **2026-11-21（发布 0.1.7）**
-- 表情换成**设备统一的拟人形象**：素材在 `storage_src/faces/`（10 张 PNG），
+- 表情换成**设备统一的拟人形象**：素材在 `assets/faces/`（10 张 PNG），
   打包成 `storage:/face-*.bin`（192×192 ARGB8888，1.4 MB），由新增的共享组件
   `components/face_avatar` 读进 PSRAM，selector 与其他 app 也能直接用
 - `xz_ui.c` 改用图片表情：播报 3 帧轮播（200 ms/帧）、待命随机眨眼（3~6 s）、
@@ -269,7 +269,7 @@ powershell -File d:\code\esp32_learning\tmp\serial_mon.ps1 -Port COM3 -Seconds 1
   （内部 RAM），实测 `[heap] run internal` 111 KB → 72 KB、`dma_max` 40 KB → 31 KB，
   低于刷屏所需的 46 KB 连续块；改用 `LV_OPA` 后 internal 回到 111 KB
 - 固件 2,117,184 B（+2.4 KB），仍走 `ota_0`
-- 发布件 `storage_src/app-xiaozhi-0.1.7.bin`（sha256 `1d9b5f43eeca…`）；
+- 发布件 `assets/app-xiaozhi-0.1.7.bin`（sha256 `1d9b5f43eeca…`）；
   0.1.5 与过渡版 0.1.6（带缩放呼吸的那次构建）归档到 `_archive/`
 
 **2026-11-21（发布 0.1.5）**
@@ -280,18 +280,18 @@ powershell -File d:\code\esp32_learning\tmp\serial_mon.ps1 -Port COM3 -Seconds 1
 - 内存可观测性：`xz_chat.c` 每收到一个音频包打 `[heap] rx N int/dma/psram`；
   `main.c` 新增 `heap_monitor_task`，每 5 s 打一行 `[heap] run ...`
   （含 `dma_max` 最大连续块，区分“内存见底”与“只是碎片化”）
-- 发布件 `storage_src/app-xiaozhi-0.1.5.bin`（2,114,816 B，sha256 `47cd055fc0de…`），
+- 发布件 `assets/app-xiaozhi-0.1.5.bin`（2,114,816 B，sha256 `47cd055fc0de…`），
   0.1.4 归档到 `_archive/`
 
 **2026-11-20（发布 0.1.4）**
 - 扬声器音量改由 selector 设置页统一管理：启动时读 `components/app_settings`
   （NVS `app_cfg/spk_vol`），Kconfig 的 `CONFIG_XZ_SPK_VOLUME` 只作默认值
-- 发布件 `storage_src/app-xiaozhi-0.1.4.bin`（2,113,520 B，sha256 `f5d044f3ddf6…`），
+- 发布件 `assets/app-xiaozhi-0.1.4.bin`（2,113,520 B，sha256 `f5d044f3ddf6…`），
   0.1.3 归档到 `_archive/`
 
 **2026-11-19（发布 0.1.3）**
-- 界面定版，发布进 selector 镜像库：`storage_src/app-xiaozhi-0.1.3.bin`
-  （2,113,152 B，sha256 `300e5a6a7afe…`），旧 0.1.2 归档到 `storage_src/_archive/`
+- 界面定版，发布进 selector 镜像库：`assets/app-xiaozhi-0.1.3.bin`
+  （2,113,152 B，sha256 `300e5a6a7afe…`），旧 0.1.2 归档到 `assets/_archive/`
 - 上机验证：启动无 `E (...)`，`cjk_font` 18/26 px 就绪、`ui ready`、
   Wi-Fi 连上、`chat ready (mqtt=1 ws=1)`
 

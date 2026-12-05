@@ -3,7 +3,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 # 共享组件：boot_switch（长按 BOOT 回 selector）、cjk_font、ui_bg
-set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../components")
+set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../../components")
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 # 版本号会写进 esp_app_desc。不写 VERSION 会退化成 git describe（"a61a01e-dirty"），

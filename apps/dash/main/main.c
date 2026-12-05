@@ -111,7 +111,7 @@ static lv_display_t *display_start(void)
  *
  * 长按 3 s 回 selector 由 boot_switch 组件自己在达到阈值时重启，走不到这里；
  * 这里只认 60ms..1.5s 的短按 = 请求一次安装标定。不用 GPIO 中断：BSP 的触摸
- * 已经占用了 ISR 服务，60 Hz 的 tick 轮询足够（与 ride-gmeter 同样的做法）。
+ * 已经占用了 ISR 服务，60 Hz 的 tick 轮询足够（与 gmeter 同样的做法）。
  */
 static void button_poll(int64_t now_us)
 {

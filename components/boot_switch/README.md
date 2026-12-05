@@ -11,7 +11,7 @@
 工程根目录的 `CMakeLists.txt` 增加共享组件目录：
 
 ```cmake
-set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../components")
+set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../../components")
 ```
 
 `main/CMakeLists.txt` 增加依赖：

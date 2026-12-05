@@ -1,5 +1,5 @@
 /*
- * ride-gmeter · 阶段一：线性加速度探测
+ * gmeter · 阶段一：线性加速度探测
  *
  * 目标不是做 UI，而是先确认「去重力 + 滤波」后的数据质量是否可用于骑行场景。
  * 串口输出两条流：
@@ -27,7 +27,7 @@
 #include "gmeter_imu.h"
 #include "gmeter_ui.h"
 
-static const char *TAG = "ride-gmeter";
+static const char *TAG = "gmeter";
 
 static gmeter_filter_t s_filter;
 static gmeter_attitude_t s_attitude;
@@ -225,7 +225,7 @@ void app_main(void)
     /* stdout 在 USB-Serial-JTAG 控制台上可能是全缓冲，显式改为行缓冲 */
     setvbuf(stdout, NULL, _IOLBF, 0);
 
-    ESP_LOGI(TAG, "=== ride-gmeter / milestone 1: linear acceleration probe ===");
+    ESP_LOGI(TAG, "=== gmeter / milestone 1: linear acceleration probe ===");
 
     /*
      * 启动守护：长按 BOOT 回 selector；连续多次启动未标记成功则自动回退。

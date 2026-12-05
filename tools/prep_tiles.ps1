@@ -16,10 +16,10 @@
     pack_storage.ps1 会再把它缩到 132 并转成 LVGL 二进制。
 
 .PARAMETER SourceDir
-    原始大图目录，默认 storage_src\_source（该目录已进 .gitignore，不提交）。
+    原始大图目录，默认 assets\_source（该目录已进 .gitignore，不提交）。
 
 .PARAMETER OutDir
-    产出目录，默认 storage_src。文件名里的 id 取自源文件名 icon-<id>[...].png。
+    产出目录，默认 assets。文件名里的 id 取自源文件名 icon-<id>[...].png。
 
 .PARAMETER Size
     产出边长，默认 396（132 的 3 倍）。改大没有收益：屏幕只显示 132。
@@ -37,7 +37,7 @@
 
 .EXAMPLE
     .\prep_tiles.ps1
-    读 storage_src\_source 下所有 icon-*.png，产出 storage_src\icon-*@132.png。
+    读 assets\_source 下所有 icon-*.png，产出 assets\icon-*@132.png。
 #>
 param(
     [string]$SourceDir = "",
@@ -55,10 +55,10 @@ Add-Type -AssemblyName System.Drawing
 
 $root = Split-Path -Parent $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($SourceDir)) {
-    $SourceDir = Join-Path $root "storage_src\_source"
+    $SourceDir = Join-Path $root "assets\_source"
 }
 if ([string]::IsNullOrWhiteSpace($OutDir)) {
-    $OutDir = Join-Path $root "storage_src"
+    $OutDir = Join-Path $root "assets"
 }
 if (-not (Test-Path $SourceDir)) {
     throw "找不到源图目录 $SourceDir"

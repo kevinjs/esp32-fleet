@@ -5,7 +5,7 @@
     python scripts/gen_cjk_font.py --src C:\\Windows\\Fonts\\simhei.ttf --out main/assets/xz_cjk.ttf
 
 裁剪范围：ASCII + GB2312 全集（6763 汉字 + 682 符号/标点），
-结果约 2.5 MB，随固件编进 ota_0（8MB 分区）。
+结果约 2.5 MB，写进镜像库（storage 分区，不放 app 镜像里）。
 
 为什么不用 LVGL 内置的 lv_font_source_han_sans_sc_16_cjk：
 那个只带 1195 个汉字，服务端回复里的常见字会缺字形，屏幕上显示成方块。
@@ -20,9 +20,11 @@ import sys
 from fontTools import subset
 
 DEFAULT_SRC = r"C:\Windows\Fonts\simhei.ttf"
-# 字库不进 app 镜像，直接写进 selector 的镜像库源目录，
-# 由 tools/pack_storage.ps1 打进 storage 分区（components/cjk_font 运行期读取）
-DEFAULT_OUT = os.path.join("..", "storage_src", "font-cjk.ttf")
+# 字库不进 app 镜像，直接写进仓库的镜像库素材目录（assets/），
+# 由 tools/pack_storage.ps1 打进 storage 分区（components/cjk_font 运行期读取）。
+# 用 __file__ 定位，从任何目录运行都能写对地方。
+DEFAULT_OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                           "..", "..", "..", "assets", "font-cjk.ttf")
 
 
 def gb2312_chars():

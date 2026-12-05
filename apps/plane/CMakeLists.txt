@@ -6,10 +6,10 @@ cmake_minimum_required(VERSION 3.16)
 # audio_player 等组件依赖本工程没装的托管组件（esp_audio_codec / esp-dsp），
 # 只要被扫描到，CMake 在展开依赖阶段就会报 "Failed to resolve component"。
 set(EXTRA_COMPONENT_DIRS
-    "${CMAKE_CURRENT_LIST_DIR}/../components/boot_switch"
-    "${CMAKE_CURRENT_LIST_DIR}/../components/cjk_font"
-    "${CMAKE_CURRENT_LIST_DIR}/../components/ui_bg"
-    "${CMAKE_CURRENT_LIST_DIR}/../components/app_settings"
+    "${CMAKE_CURRENT_LIST_DIR}/../../components/boot_switch"
+    "${CMAKE_CURRENT_LIST_DIR}/../../components/cjk_font"
+    "${CMAKE_CURRENT_LIST_DIR}/../../components/ui_bg"
+    "${CMAKE_CURRENT_LIST_DIR}/../../components/app_settings"
 )
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)

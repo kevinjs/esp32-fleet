@@ -66,7 +66,7 @@ LVGL 屏幕坐标 x 向右、y 向下，圆心 `C = (233, 233)`，用 `atan2(dy,
 ### 3.1 硬件与实测轴向
 
 板载 QMI8658，与触摸/PMIC 共用 I2C（SDA=15、SCL=14，地址 0x6B，部分板卡 0x6A）。
-`ride-gmeter/main/gmeter_attitude.h` 里记录过实测轴向，**和直觉不同，直接照抄**：
+`gmeter/main/gmeter_attitude.h` 里记录过实测轴向，**和直觉不同，直接照抄**：
 
 ```
 +X = 屏幕上方（纵向）      +Y = 屏幕右方（横向）      +Z = 屏幕法线（朝外）
@@ -76,7 +76,7 @@ LVGL 屏幕坐标 x 向右、y 向下，圆心 `C = (233, 233)`，用 `atan2(dy,
 
 ### 3.2 姿态解算：复用 gmeter 的互补滤波
 
-`ride-gmeter/main/gmeter_attitude.c` 已经解决过这个问题，直接复用其模型（不重新发明）：
+`gmeter/main/gmeter_attitude.c` 已经解决过这个问题，直接复用其模型（不重新发明）：
 
 ```
 n = accel / |accel|
@@ -336,8 +336,8 @@ plane/
 
 | 要的东西 | 现成实现 | 用法 |
 |---|---|---|
-| QMI8658 初始化 / 采样 | `ride-gmeter/main/gmeter_imu.c`（含陀螺、零偏标定） | 拷进 `plane_imu.c`，保留 I2C 句柄来自 BSP |
-| 姿态互补滤波 | `ride-gmeter/main/gmeter_attitude.c` | 原样搬（改 include） |
+| QMI8658 初始化 / 采样 | `gmeter/main/gmeter_imu.c`（含陀螺、零偏标定） | 拷进 `plane_imu.c`，保留 I2C 句柄来自 BSP |
+| 姿态互补滤波 | `gmeter/main/gmeter_attitude.c` | 原样搬（改 include） |
 | 显示初始化 / 刷屏缓冲 | `game/main/main.c` 的 `display_start()` | 原样搬 |
 | 逐帧脏区 + 自绘 | `game/main/game_ui.c` | 只借思路，不共用代码 |
 | 背景 / 字库 / 长按返回 / 亮度 | `components/ui_bg`、`cjk_font`、`boot_switch`、`app_settings` | 直接调用 |
@@ -350,23 +350,23 @@ plane/
 
 ```powershell
 cd plane; idf.py build
-copy build\plane.bin ..\storage_src\app-plane-0.1.0.bin
+copy build\plane.bin ..\assets\app-plane-0.1.0.bin
 cd ..; .\tools\pack_storage.ps1 -Flash -Port COM3      # 重写 21MB 镜像库
 ```
 
 图标（与其它 app 同一条流水线）：
 
 ```
-storage_src/_source/icon-plane.png       （1254² 原图，不进库）
+assets/_source/icon-plane.png       （1254² 原图，不进库）
         ↓ tools/prep_tiles.ps1（裁主体、分级降采样到 396）
-storage_src/icon-plane@132.png           （396×396）
+assets/icon-plane@132.png           （396×396）
         ↓ tools/pack_storage.ps1（396 → 132，ARGB8888）
 storage 分区 icon-plane.bin              （69,708 B）
 ```
 
 > 图标文件名里的 id **必须等于 app id**（`icon-plane` ↔ `app-plane-*.bin`），
 > selector 是按文件名前缀配对的。原始素材叫 `icon-changkong@132.png`，已归档到
-> `storage_src/_source/icon-plane.png`。
+> `assets/_source/icon-plane.png`。
 
 另外在 `selector/main/selector_ui.c` 的 `APP_LOOKS` 里补一条
 `{ "plane", "长空", "长", 0x3E8BFF }`，作为没有图标时的兜底。

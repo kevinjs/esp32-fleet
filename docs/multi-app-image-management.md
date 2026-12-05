@@ -6,7 +6,7 @@
 
 ## 1. 背景
 
-这块板子要作为"多场景设备"使用：小智 AI 对话、速度计（ride-gmeter）、音乐节拍指示器、重力感应小游戏等。
+这块板子要作为"多场景设备"使用：小智 AI 对话、速度计（gmeter）、音乐节拍指示器、重力感应小游戏等。
 
 原先的设想是把这些功能做成 ESP-Brookesia 的 app，由 Brookesia 的桌面统一承载。经过对 Brookesia GUI 接口和系统层的实际代码调研后，放弃这条路线，改为"原生 app + 设备自持镜像库 + 启动切换"。
 
@@ -22,7 +22,7 @@ Brookesia 的 `set_binding_values` 是异步语义：先入 `pending_gui_binding
 
 ### 2.2 声明式 arc 缺关键能力
 
-ride-gmeter 的双极性弧（6 点钟方向为 0 点，加速向右、刹车向左，各 90°）依赖 `lv_arc_set_angles()` 的任意起止角：
+gmeter 的双极性弧（6 点钟方向为 0 点，加速向右、刹车向左，各 90°）依赖 `lv_arc_set_angles()` 的任意起止角：
 
 ```c
 lv_arc_set_angles(s_arc_accel, ARC_BOTTOM_DEG - span, ARC_BOTTOM_DEG);
@@ -67,25 +67,29 @@ s_red_ms += 33;   // 红色保持计时
 | `phy_init` | data/phy | 0xF000 | 0x1000 | 射频校准 |
 | `otadata` | data/ota | 0x10000 | 0x2000 | 启动槽选择 |
 | `factory` | app/factory | 0x20000 | 0x200000 (2MB) | selector（常驻，不被覆盖） |
-| `ota_0` | app/ota_0 | 0x220000 | 0x800000 (8MB) | 运行槽，任一 app 写这里 |
-| `storage` | data/spiffs | 0xA20000 | 0x1500000 (21MB) | 镜像库 |
+| `ota_0` | app/ota_0 | 0x220000 | 0x300000 (3MB) | 运行槽 A |
+| `ota_1` | app/ota_1 | 0x520000 | 0x300000 (3MB) | 运行槽 B |
+| `storage` | data/spiffs | 0x820000 | 0x1500000 (21MB) | 镜像库 |
 
-剩余约 0.9MB 未分配。
+表尾剩余 1MB 未分配（留给以后加数据分区或把槽放大）。
 
-### 4.2 为什么是"库 + 单运行槽"，不是"2~6 个槽"
+### 4.2 为什么是"库 + 双运行槽"
 
-实测 ride-gmeter 的 `build/ride-gmeter.bin` 只有 **723,792 字节（707KB）**，但**不能假设所有 app 都这么小**：带音频解码、FFT、波形渲染或资源打包的 app 可能是 3~6MB，Brookesia 规模的应用更大。
+实测 gmeter 的 `build/gmeter.bin` 只有 **723,792 字节（707KB）**，但**不能假设所有 app 都这么小**：带音频解码、FFT、波形渲染或资源打包的 app 可能是 3~6MB，Brookesia 规模的应用更大。
 
 固定多槽的问题就在这里：槽大小必须按最大的 app 规划，小 app 会浪费 80% 空间；而槽数量一旦定死，大 app 就装不下第二个。
 
-改成"库 + 单运行槽"：
+所以采用"库 + 双运行槽"：
 
 - `storage` 里放 **任意数量、任意大小** 的镜像（21MB，按 0.8MB 算约 25 个，或 3 个 6MB 的大应用）；
-- 选择后由 selector 从 storage 读出，`esp_ota_write` 到 `ota_0`，`esp_ota_set_boot_partition()`，重启；
-- `ota_0` 给到 8MB，覆盖可预见的最大 app；写入 700KB 约 2~3s，8MB 约 15~20s；
+- 选择后由 selector 从 storage 读出，`esp_ota_write` 到空闲槽，`esp_ota_set_boot_partition()`，重启；
+- 当前最大的 app 是 xiaozhi 2.11MB，3MB 槽留了约 30% 余量；写入 700KB 约 2~3s，3MB 约 6~8s；
+- 两个槽构成 A/B 缓存：来回切最近用过的两个 app 只重写 otadata（几个字节）＋重启，不产生擦写；
 - 写入前由 selector 校验 `镜像大小 ≤ 目标分区大小`、`esp_app_desc` 魔数与项目名，超限直接报错而不是写到一半失败。
 
-用户视角完全等价："板子里装了 6 个 app，点一下就换"。只有一种情况会不方便：两个都接近 8MB 的 app 频繁互切，每次要等拷贝。真遇到时把 storage 缩到 13MB、切出 `ota_1` 做 A/B 即可，表结构不用重设计。
+**踩过的坑**：设备实际从哪个槽启动由 `otadata` 决定，而槽与 `ota_seq` 的对应是 `seq 奇 → ota_0`、`seq 偶 → ota_1`。只写 `ota_0` 而设备当前在 `ota_1`，新固件"刷成功了"却完全不生效。所以 `tools/flash_app.ps1` 支持显式 `-Slot 0/1`，调试时要么先读 otadata，要么两个槽都写。
+
+用户视角完全等价："板子里装了 6 个 app，点一下就换"。
 
 ### 4.3 镜像库结构（storage 分区，SPIFFS 平铺）
 
@@ -149,7 +153,7 @@ esp_err_t boot_switch_set_boot_slot(const char *label);          // 切到指定
 
 防启动循环：NVS 记 `boot_attempts`，`init` 时 +1，`mark_boot_ok` 清零；连续 3 次未标记成功 → 自动回 factory。
 
-按键语义（以 ride-gmeter 为例）：短按松开（≤1s）= 重新标定；长按 3s = 回 selector。`button_poll()` 只在松开时判断按压时长，长按由 `boot_switch` 在 3s 时刻直接重启，两条路径不会互相触发。1~3s 之间是死区，双方都不响应。
+按键语义（以 gmeter 为例）：短按松开（≤1s）= 重新标定；长按 3s = 回 selector。`button_poll()` 只在松开时判断按压时长，长按由 `boot_switch` 在 3s 时刻直接重启，两条路径不会互相触发。1~3s 之间是死区，双方都不响应。
 
 ### 4.6 `cjk_font` 共享组件（中文显示）
 
@@ -194,7 +198,7 @@ esp_err_t app_settings_set_speaker_volume(int vol);
 ### 4.9 `face_avatar` 共享组件（设备拟人形象 / 表情包）
 
 统一的卡通形象，和字库一样属于**共享资源**，不属于任何 app：素材在
-`storage_src/faces/face-<name>.png`，`pack_storage.ps1` 转成
+`assets/faces/face-<name>.png`，`pack_storage.ps1` 转成
 `storage:/face-<name>.bin`（192×192 ARGB8888，约 148 KB/张），运行时读进 PSRAM。
 
 ```c
@@ -236,7 +240,7 @@ uint16_t face_avatar_size(void);                                   // 边长（1
 | --- | --- | --- |
 | M1 | 统一分区表、`boot_switch` 组件、PC 端打包/烧录脚本 | 已完成 |
 | M2 | selector app：SPIFFS 扫描、LVGL 列表、OTA 写入进度 | 已完成（含状态栏、设置页、手势判定） |
-| M3 | ride-gmeter 接入 `boot_switch` + 退出入口；第二个 app 接入验证 | 已完成（ride-gmeter + xiaozhi 0.1.4） |
+| M3 | gmeter 接入 `boot_switch` + 退出入口；第二个 app 接入验证 | 已完成（gmeter + xiaozhi 0.1.4） |
 | M4 | （可选）自动启动上次 app、图标与中文名称（manifest） | 待评估 |
 | M5 | （可选）Android USB 直刷工具作为救砖兜底 | 待评估 |
 | M6 | （可选）Brookesia super 作为 `ota_0` 里的一个镜像接入 | 待评估 |
@@ -248,7 +252,7 @@ uint16_t face_avatar_size(void);                                   // 边长（1
 - `selector/`：启动选择器（SPIFFS 扫描 + 列表 + OTA 安装 + 进度）
 - `tools/flash_app.ps1`：按槽位烧录 app
 - `tools/pack_storage.ps1`：扫描镜像目录 → 生成 manifest → `spiffsgen.py` 打包 → 可选烧录
-- `ride-gmeter/partitions.csv`：迁移到统一分区表
+- `gmeter/partitions.csv`：迁移到统一分区表
 
 ## 8. 备忘：本方案不解决的问题
 
@@ -289,7 +293,7 @@ E SPIFFS: spiffs partition is too large for spiffs_page_ix type. Please increase
 
 - selector 从 storage 正确挂载 SPIFFS、扫描到 `gmeter 1.0.0`
 - 选中后写入 `ota_0` 并 `esp_ota_set_boot_partition`，`otadata` 变为 `ota_seq=1`
-- 重启后 ride-gmeter 从 `ota_0` 正常启动：UI ready、50Hz CSV、2 秒心跳 `ok=1002 err=0`
+- 重启后 gmeter 从 `ota_0` 正常启动：UI ready、50Hz CSV、2 秒心跳 `ok=1002 err=0`
 
 ### 9.5 固件输出必须是 ASCII
 
@@ -313,12 +317,12 @@ xiaozhi（原生 ESP-IDF 版小智语音助手）成为镜像库里的第二个 
 | 步骤 | 命令 | 结果 |
 | --- | --- | --- |
 | 开发验证 | `tools/flash_app.ps1 -Bin xiaozhi/build/xiaozhi.bin -Slot 0` | 写 `0x220000`，2,113,152 B，哈希校验通过 |
-| 发布 | `Copy-Item … storage_src/app-xiaozhi-0.1.3.bin` | sha256 `300e5a6a7afe…` |
+| 发布 | `Copy-Item … assets/app-xiaozhi-0.1.3.bin` | sha256 `300e5a6a7afe…` |
 | 打包烧录 | `tools/pack_storage.ps1 -Flash -Port COM3` | manifest 记 2 个 app，21 MB 镜像 71.6 s 写完并校验 |
 
 要点：
 
-- **同 id 只能保留一份** `.bin`，换版本时旧文件挪进 `storage_src/_archive/`
+- **同 id 只能保留一份** `.bin`，换版本时旧文件挪进 `assets/_archive/`
   （脚本非递归扫描，`_archive/` 不会被打进镜像，也不参与重复 id 检查）
 - 21 MB 镜像实际压缩到 3.0 MB 传输，`-b 921600` 下约 70 s；日常改 app 不必重打，
   只有 app 发布件或共享资源（`font-cjk.ttf`、`faces/`、`icon-*`）变了才需要
@@ -328,7 +332,7 @@ xiaozhi（原生 ESP-IDF 版小智语音助手）成为镜像库里的第二个 
 
 | 改动 | 要点 |
 | --- | --- |
-| `components/face_avatar` | `storage_src/faces/face-*.png` → `face-*.bin`（192² ARGB8888）→ PSRAM；10 张占 storage 1.47 MB、PSRAM 1.47 MB |
+| `components/face_avatar` | `assets/faces/face-*.png` → `face-*.bin`（192² ARGB8888）→ PSRAM；10 张占 storage 1.47 MB、PSRAM 1.47 MB |
 | 打包 | 按不透明包围盒裁剪 + 等比缩放居中：素材 363~397 见方、构图各异，不对齐的话播报换帧时脸会跳 |
 | 渐变背景 | `ui_bg_apply(scr)`：466² RGB565 一张图 434 KB PSRAM，和 selector/watch 同一份实现 |
 | 磁贴图标 | `icon-<id>@<px>.png` = 满幅输出（`@125` 铺满 132 磁贴内部），selector 按 bin 尺寸 1:1 显示、不缩放 |
@@ -346,7 +350,7 @@ storage，验证了「素材与固件分离」这条约定：
 
 | 环节 | 做法 |
 | --- | --- |
-| 素材 | `storage_src/music-test48k.wav`（768,044 B，48 kHz/16 bit/单声道/8 s），由 `music/tools/gen_test_assets.py` 生成 |
+| 素材 | `assets/music-test48k.wav`（768,044 B，48 kHz/16 bit/单声道/8 s），由 `music/tools/gen_test_assets.py` 生成 |
 | 打包 | `pack_storage.ps1` 新增 `music-*.wav` 收集，写进 manifest 的 `resources`（和 `font-*.ttf` 同级） |
 | 播放 | app 扫 `/storage/music-*.wav` 取第一首，`esp_audio_simple_dec` 解 WAV，PCM 走 `esp_codec_dev_write` → ES8311 |
 | 发布 | `app-music-0.1.0.bin` 918,496 B / sha256 `dd2a860196ca…`；manifest 记 4 个 app、2 页磁贴 |

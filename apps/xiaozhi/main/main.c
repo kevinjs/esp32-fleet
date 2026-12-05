@@ -1,7 +1,7 @@
 /*
  * 小智语音助手（原生 ESP-IDF 实现）
  *
- * 与 ride-gmeter 平级：作为 ota_0 里的一个普通 app，由 selector 安装启动，
+ * 与 gmeter 平级：作为 ota_0 里的一个普通 app，由 selector 安装启动，
  * 长按 BOOT 3 秒回到 app 选择界面。
  *
  * 启动流程：

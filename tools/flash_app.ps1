@@ -24,13 +24,17 @@
     "0" = ota_0（运行槽 A）；"1" = ota_1（运行槽 B）；
     "selector" = factory；"layout" = bootloader + 分区表。
 
-.EXAMPLE
-    # 首次烧录：先写布局，再写 selector
-    .\flash_app.ps1 -Bin ..\selector\build\selector.bin -Slot layout -Port COM3
-    .\flash_app.ps1 -Bin ..\selector\build\selector.bin -Slot selector -Port COM3
+.NOTES
+    偏移与上限**不在本脚本里写死**，统一从 partitions/fleet.csv 解析，
+    避免换了分区表而脚本没跟着改（曾经因此把超尺寸镜像写进 storage）。
 
 .EXAMPLE
-    .\flash_app.ps1 -Bin ..\ride-gmeter\build\ride-gmeter.bin -Slot 0 -Port COM3
+    # 首次烧录：先写布局，再写 selector
+    .\flash_app.ps1 -Bin ..\..\platform\selector\build\selector.bin -Slot layout -Port COM3
+    .\flash_app.ps1 -Bin ..\..\platform\selector\build\selector.bin -Slot selector -Port COM3
+
+.EXAMPLE
+    .\flash_app.ps1 -Bin ..\apps\gmeter\build\gmeter.bin -Slot 0 -Port COM3
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Bin,
@@ -42,10 +46,29 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-$offsets = @{
-    "selector" = "0x20000"
-    "0"        = "0x220000"     # ota_0，3 MB
-    "1"        = "0x520000"     # ota_1，3 MB
+# ---- 分区表：唯一真源 -------------------------------------------------------
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$partitionsCsv = Join-Path $repoRoot "partitions\fleet.csv"
+if (-not (Test-Path -LiteralPath $partitionsCsv)) {
+    throw "找不到分区表: $partitionsCsv"
+}
+
+$partitions = @{}
+foreach ($line in (Get-Content -LiteralPath $partitionsCsv)) {
+    if ($line -match '^\s*#' -or [string]::IsNullOrWhiteSpace($line)) { continue }
+    $f = $line -split ',' | ForEach-Object { $_.Trim() }
+    if ($f.Count -lt 5) { continue }
+    $partitions[$f[0]] = [pscustomobject]@{
+        Offset = [Convert]::ToInt64(($f[3] -replace '^0[xX]', ''), 16)
+        Size   = [Convert]::ToInt64(($f[4] -replace '^0[xX]', ''), 16)
+    }
+}
+
+# 槽位 -> 分区名
+$slotPartition = @{
+    "selector" = "factory"
+    "0"        = "ota_0"
+    "1"        = "ota_1"
 }
 
 if (-not (Test-Path -LiteralPath $Bin)) {
@@ -76,18 +99,20 @@ if ($Slot -eq "layout") {
     $esptoolArgs += @("write-flash", "0x0", $bootBin, "0x8000", $tableBin)
 }
 else {
-    $offset = $offsets[$Slot]
+    $partName = $slotPartition[$Slot]
+    $part = $partitions[$partName]
+    if ($null -eq $part) {
+        throw "partitions/fleet.csv 里没有分区 $partName"
+    }
+    $offset = "0x{0:x}" -f $part.Offset
     $size = (Get-Item -LiteralPath $Bin).Length
 
-    # ota_0 是 8MB，超出会被 selector 拒绝启动，这里先挡一次
-    if ($Slot -eq "0" -and $size -gt 0x800000) {
-        throw ("镜像 {0:N0} 字节超过 ota_0 分区 8MB，请先调整 partitions/fleet.csv" -f $size)
-    }
-    if ($Slot -eq "selector" -and $size -gt 0x200000) {
-        throw ("镜像 {0:N0} 字节超过 factory 分区 2MB" -f $size)
+    if ($size -gt $part.Size) {
+        throw ("镜像 {0:N0} 字节超过 {1} 分区大小 {2:N0} 字节（{3}），请先调整 partitions/fleet.csv" -f `
+                $size, $partName, $part.Size, $offset)
     }
 
-    Write-Host ("写入 {0} -> {1} ({2:N0} 字节)" -f (Split-Path $Bin -Leaf), $Slot, $size)
+    Write-Host ("写入 {0} -> {1} ({2}, {3:N0} 字节)" -f (Split-Path $Bin -Leaf), $partName, $offset, $size)
 
     # 不传 --flash-mode/--flash-freq/--flash-size：app 镜像头里已经带着构建时的参数，
     # 覆盖它反而可能导致启动失败。

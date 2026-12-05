@@ -12,7 +12,7 @@
 
 /*
  * qmi8658.h 无条件 #define M_PI，与 IDF v6 (picolibc) 的 math.h 冲突，
- * ride-gmeter 里也是同样处理（官方示例同样绕开）。
+ * gmeter 里也是同样处理（官方示例同样绕开）。
  */
 #ifdef M_PI
 #undef M_PI

@@ -28,7 +28,7 @@
     只写 storage 分区，不会动 nvs（标定/配网）和 ota_0（当前 app）。
 
 .PARAMETER SourceDir
-    镜像源目录，默认 <repo>/storage_src
+    镜像源目录，默认 <repo>/assets
 
 .PARAMETER OutDir
     输出目录，默认 <repo>/build
@@ -46,7 +46,7 @@
     .\pack_storage.ps1 -Flash -Port COM3
 #>
 param(
-    [string]$SourceDir = (Join-Path $PSScriptRoot "..\storage_src"),
+    [string]$SourceDir = (Join-Path $PSScriptRoot "..\assets"),
     [string]$OutDir = (Join-Path $PSScriptRoot "..\build"),
     [long]$Size = 0x1500000,
     [string]$IdfPath = $env:IDF_PATH,

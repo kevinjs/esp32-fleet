@@ -14,7 +14,7 @@ static const char *TAG = "face_avatar";
 #define FACE_MAX_BYTES  (1024 * 1024)   /* 单张上限：192² × 4 ≈ 148 KB，留足余量 */
 #define TALK_MAX        8
 
-/* 名字必须与 storage_src/faces/face-<name>.png 一致（全小写、短横线） */
+/* 名字必须与 assets/faces/face-<name>.png 一致（全小写、短横线） */
 static const char *const s_names[FACE_AVATAR_MOOD_NUM] = {
     [FACE_AVATAR_WAIT]   = "wait",
     [FACE_AVATAR_IDLE]   = "idle",

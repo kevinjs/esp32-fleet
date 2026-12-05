@@ -1,4 +1,4 @@
-# ride-gmeter · 骑行加速度指示器
+# gmeter · 骑行加速度指示器
 
 基于板载 QMI8658 六轴 IMU 的骑行加速度指示器。**不依赖手机、网络与地图**。
 
@@ -18,15 +18,15 @@
 ## 构建
 
 ```powershell
-cd d:\code\esp32_learning\esp32_apps\ride-gmeter
+cd d:\code\esp32_learning\esp32_apps\gmeter
 idf.py set-target esp32s3
 idf.py build
 
 # selector 落地前：写到 factory 槽（otadata 为空时 bootloader 就启动 factory）
-..\tools\flash_app.ps1 -Bin build\ride-gmeter.bin -Slot selector -Port COMx
+..\tools\flash_app.ps1 -Bin build\gmeter.bin -Slot selector -Port COMx
 
 # selector 落地后：改写到运行槽 ota_0，由 selector 选择启动
-# ..\tools\flash_app.ps1 -Bin build\ride-gmeter.bin -Slot 0 -Port COMx
+# ..\tools\flash_app.ps1 -Bin build\gmeter.bin -Slot 0 -Port COMx
 
 idf.py -p COMx monitor
 ```

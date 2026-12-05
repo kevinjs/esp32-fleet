@@ -1,6 +1,7 @@
-# storage_src
+# assets
 
-镜像库源目录，由 `tools/pack_storage.ps1` 打包成 SPIFFS 镜像写入 `storage` 分区（`0xA20000`，21MB）。
+镜像库素材目录，由 `tools/pack_storage.ps1` 打包成 SPIFFS 镜像写入 `storage` 分区（`0x820000`，21MB）。
+只放素材与发布件，固件源码在 [`../apps`](../apps) 与 [`../platform`](../platform)。
 
 ## 文件命名
 

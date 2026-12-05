@@ -47,13 +47,13 @@ idf.py build
 **不要 `idf.py flash`**（会覆盖 0x20000 的 selector）。发布走镜像库：
 
 ```powershell
-copy build\plane.bin ..\storage_src\app-plane-0.1.0.bin
+copy build\plane.bin ..\assets\app-plane-0.1.0.bin
 cd ..
 .\tools\pack_storage.ps1 -Flash -Port COM3
 ```
 
-图标流水线：`storage_src/_source/icon-plane.png`（1254² 原图）
-→ `tools/prep_tiles.ps1` → `storage_src/icon-plane@132.png`（396²）
+图标流水线：`assets/_source/icon-plane.png`（1254² 原图）
+→ `tools/prep_tiles.ps1` → `assets/icon-plane@132.png`（396²）
 → `pack_storage.ps1` → storage 分区里的 `icon-plane.bin`。
 
 ## 手感调参（`plane_config.h`）

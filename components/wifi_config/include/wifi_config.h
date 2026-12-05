@@ -1,7 +1,7 @@
 /*
  * 共享 Wi-Fi 凭证存储
  *
- * 所有 app（selector / ride-gmeter / xiaozhi / 以后的新 app）读写同一份配置：
+ * 所有 app（selector / gmeter / xiaozhi / 以后的新 app）读写同一份配置：
  *   NVS namespace "wifi_cfg"
  *
  * 存的是"网络列表"而不是单条：

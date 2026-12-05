@@ -4,7 +4,7 @@
 重点写**每个问题是怎么定位的、为什么这么改、哪些参数不能乱动**。代码细节看
 `music/README.md`，这里记录的是决策与踩坑。
 
-当前发布件：`storage_src/app-music-0.1.0.bin`，1,714,384 B，
+当前发布件：`assets/app-music-0.1.0.bin`，1,714,384 B，
 sha256 前缀 `c5678e6b3dd2`（2026-11-22）。
 
 ---
@@ -225,7 +225,7 @@ CMake 里组件名必须写 `esp-dsp`（清单名），写成 `esp_dsp` 直接�
 ```powershell
 cd d:\code\esp32_learning\esp32_apps\music
 idf.py build
-Copy-Item build\music.bin ..\storage_src\app-music-0.1.0.bin -Force
+Copy-Item build\music.bin ..\assets\app-music-0.1.0.bin -Force
 ..\tools\pack_storage.ps1 -Flash -Port COM3     # 21 MB 镜像库，约 80 s
 # 重启 → selector → 「音乐」
 ```

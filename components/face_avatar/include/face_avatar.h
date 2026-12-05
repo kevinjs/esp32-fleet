@@ -2,7 +2,7 @@
  * 设备统一的拟人形象（表情包）：公共资源，放在 storage 分区，
  * 由 selector 与所有 app 共用一份，不编进任何镜像。
  *
- * 素材来源：storage_src/faces/face-<name>.png
+ * 素材来源：assets/faces/face-<name>.png
  * 打包产物：storage:/face-<name>.bin（12 字节 lv_image_header + ARGB8888 像素）
  *
  * 固件不做 PNG 解码：tools/pack_storage.ps1 在 PC 上把 PNG 缩放、裁剪、对齐后

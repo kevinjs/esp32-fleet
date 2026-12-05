@@ -10,19 +10,25 @@
 | `phy_init` | `0xF000` | 4KB | 射频校准数据 |
 | `otadata` | `0x10000` | 8KB | 启动槽选择（`esp_ota_set_boot_partition` 写这里） |
 | `factory` | `0x20000` | 2MB | selector（启动选择器），常驻，不被 app 覆盖 |
-| `ota_0` | `0x220000` | 8MB | 运行槽，任一 app 镜像都写这里 |
-| `storage` | `0xA20000` | 21MB | SPIFFS 镜像库（manifest + app bin + 图标） |
+| `ota_0` | `0x220000` | 3MB | 运行槽 A，任一 app 镜像都写这里 |
+| `ota_1` | `0x520000` | 3MB | 运行槽 B，两个 app 交替时只改 otadata |
+| `storage` | `0x820000` | 21MB | SPIFFS 镜像库（manifest + app bin + 图标 + 字库 + 表情） |
 
-剩余约 0.9MB 未分配。
+表尾剩余 1MB 未分配。
 
-运行槽给到 8MB 是为了容纳尺寸不定的 app（音频解码、FFT、波形渲染可能到 3~6MB）；镜像库是"任意数量、任意大小"，不受槽位数量限制。
+两个运行槽构成 A/B 缓存：来回切最近用过的两个 app 只重写 otadata（几个字节），
+不产生 1~2MB 的擦写。当前最大的 app 是 xiaozhi 2.11MB，3MB 槽位留了约 30% 余量。
+
+**偏移与上限只有一个真源**：`tools/flash_app.ps1`、`tools/pack_storage.ps1` 和
+`tools/aictl.py` 都在运行时解析本文件，不在脚本里写死。改表只需要改 `fleet.csv`
+＋各 app 里的同名副本（`aictl.py check` 会校验副本与此文件是否一致）。
 
 ## 使用方式
 
 在每个应用的工程根目录放一份同名副本：
 
 ```powershell
-copy ..\partitions\fleet.csv .\partitions.csv
+Copy-Item ..\..\partitions\fleet.csv .\partitions.csv
 ```
 
 对应 `sdkconfig.defaults`：

@@ -5,19 +5,22 @@
 | 脚本 | 用途 |
 | --- | --- |
 | `flash_app.ps1` | 按槽位烧录 app（`ota_0` 或 `factory`/selector），不动 nvs |
-| `pack_storage.ps1` | 收集 app / 图标 / 字库 / 表情 / 音频素材 → 生成 manifest → `spiffsgen.py` 打包 → 可选烧录 storage（图标支持 `icon-<id>@<px>.png` 满幅输出，表情来自 `storage_src/faces/`，`music-*.wav` 原样进镜像） |
+| `pack_storage.ps1` | 收集 app / 图标 / 字库 / 表情 / 音频素材 → 生成 manifest → `spiffsgen.py` 打包 → 可选烧录 storage（图标支持 `icon-<id>@<px>.png` 满幅输出，表情来自 `assets/faces/`，`music-*.wav` 原样进镜像） |
 | `make_app_icon.ps1` | 把透明底卡通形象做成 selector 磁贴图标（256×256 源图）；`-SubjectCover` 头像铺满卡片、`-NoCard` 去掉卡片底只留圆角裁切头像 |
 | `capture_log.ps1` | 抓串口日志到 `logs/`，实时高亮 E/W，结束打印统计 |
 | `log_summary.ps1` | 汇总一份日志：级别 / tag 统计、关键字命中、`trace` 探针结论 |
 
 ## 固定偏移
 
-| 目标 | 偏移 | 大小 | 写入方式 |
-| --- | --- | --- | --- |
-| bootloader + 分区表 | `0x0` / `0x8000` | — | `flash_app.ps1 -Slot layout` |
-| selector | `0x20000` | 2MB | `flash_app.ps1 -Slot selector` |
-| 运行槽 app | `0x220000` | 8MB | `flash_app.ps1 -Slot 0` |
-| 镜像库 | `0xA20000` | 21MB | `pack_storage.ps1 -Flash` |
+下表由 `partitions/fleet.csv` 解析得出（脚本运行时读取，不写死）：
+
+| 目标 | 分区 | 偏移 | 大小 | 写入方式 |
+| --- | --- | --- | --- | --- |
+| bootloader + 分区表 | — | `0x0` / `0x8000` | — | `flash_app.ps1 -Slot layout` |
+| selector | `factory` | `0x20000` | 2MB | `flash_app.ps1 -Slot selector` |
+| 运行槽 A | `ota_0` | `0x220000` | 3MB | `flash_app.ps1 -Slot 0` |
+| 运行槽 B | `ota_1` | `0x520000` | 3MB | `flash_app.ps1 -Slot 1` |
+| 镜像库 | `storage` | `0x820000` | 21MB | `pack_storage.ps1 -Flash` |
 
 **换分区表后必须重烧 `-Slot layout`。** 只烧 app 不烧分区表，bootloader 会按旧布局找 app，表现为 `Factory app partition is not bootable`。
 
@@ -27,25 +30,25 @@
 
 ```powershell
 # 0. 首次 / 换过分区表：写 bootloader 与分区表
-cd ..\selector
+cd ..\platform\selector
 idf.py build
 ..\tools\flash_app.ps1 -Bin build\selector.bin -Slot layout -Port COM3
 
 # 1. 构建 selector（首次）
-cd ..\selector
+cd ..\platform\selector
 idf.py build
 ..\tools\flash_app.ps1 -Bin build\selector.bin -Slot selector -Port COM3
 
 # 2. 构建 app（不要 idf.py flash）
-cd ..\ride-gmeter
+cd ..\apps\gmeter
 idf.py build
 
 # 3. 写到运行槽，直接启动
 cd ..\tools
-.\flash_app.ps1 -Bin ..\ride-gmeter\build\ride-gmeter.bin -Slot 0 -Port COM3
+.\flash_app.ps1 -Bin ..\gmeter\build\gmeter.bin -Slot 0 -Port COM3
 
-# 4. 更新镜像库：复制进 storage_src，打包并烧录
-Copy-Item ..\ride-gmeter\build\ride-gmeter.bin ..\storage_src\app-gmeter-1.0.0.bin
+# 4. 更新镜像库：复制进 assets，打包并烧录
+Copy-Item ..\gmeter\build\gmeter.bin ..\assets\app-gmeter-1.0.0.bin
 .\pack_storage.ps1 -Flash -Port COM3
 ```
 
@@ -72,4 +75,4 @@ cd ..\tools
 - `pack_storage.ps1` 用 IDF 自带的 `spiffsgen.py`，不需要额外安装 `mklittlefs`；但必须在 ESP-IDF 环境里跑（需要 `IDF_PATH` 和 `python`）。
 - SPIFFS 参数（page 512 / block 4096 / obj-name 32 / meta 4）必须和 selector 的 `sdkconfig` 一致，脚本里已固定，不要单独改。page 用 512 是因为 21MB 分区在 256B 页下会超过 `spiffs_page_ix` 的 65535 上限。
 - `manifest.json` 里的 `partition_table` 是 `partitions/fleet.csv` 的 SHA256 前 8 位；改了分区表要重新打包。
-- `storage_src/` 里**一个 app id 只能有一份** `.bin`，否则脚本报「存在重复 app id」；换版本时旧的挪进 `storage_src/_archive/`（脚本不递归子目录，归档件不会被打进镜像）。
+- `assets/` 里**一个 app id 只能有一份** `.bin`，否则脚本报「存在重复 app id」；换版本时旧的挪进 `assets/_archive/`（脚本不递归子目录，归档件不会被打进镜像）。

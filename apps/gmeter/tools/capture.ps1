@@ -1,5 +1,5 @@
 <#
-ride-gmeter serial capture + statistics (ASCII only, PS 5.1 compatible).
+gmeter serial capture + statistics (ASCII only, PS 5.1 compatible).
 
 Usage (close idf.py monitor first):
     .\capture.ps1 -Port COM3 -Seconds 15
@@ -41,7 +41,7 @@ $raw = $sb.ToString()
 $lines = $raw -split "`r?`n" | Where-Object { $_ -match '^\d' }
 
 if ($lines.Count -eq 0) {
-    Write-Host "no data: check that ride-gmeter is flashed and the port is free" -ForegroundColor Red
+    Write-Host "no data: check that gmeter is flashed and the port is free" -ForegroundColor Red
     exit 1
 }
 

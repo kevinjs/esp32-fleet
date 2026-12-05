@@ -1,7 +1,7 @@
 /*
  * plane_imu：QMI8658 采样 + 互补滤波姿态
  *
- * 与 ride-gmeter 的 gmeter_imu + gmeter_attitude 同一套模型（轴向、符号、
+ * 与 gmeter 的 gmeter_imu + gmeter_attitude 同一套模型（轴向、符号、
  * 补偿系数都照抄实测结果），只是本工程只需要 {roll, pitch} 两个角：
  *
  *   IMU 轴向（实测）：+X = 屏幕上方，+Y = 屏幕右方，+Z = 屏幕法线

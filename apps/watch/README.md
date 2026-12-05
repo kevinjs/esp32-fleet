@@ -14,14 +14,14 @@
 ```powershell
 cd d:\code\esp32_learning\esp32_apps\watch
 idf.py build
-# 产物：build\watch.bin（约 1.4 MB，ota_0 槽 8MB 完全够用）
+# 产物：build\watch.bin（约 1.4 MB，ota_0 的 3MB 槽完全够用）
 ```
 
 **禁止 `idf.py flash`**：它固定写 `0x20000`（factory = selector），会覆盖启动选择器。
 正确发布流程见 [`../docs/multi-app-image-management.md`](../docs/multi-app-image-management.md)：
 
 ```powershell
-copy build\watch.bin ..\storage_src\app-watch-0.1.0.bin   # 一个 id 只能留一份 .bin
+copy build\watch.bin ..\assets\app-watch-0.1.0.bin   # 一个 id 只能留一份 .bin
 ..\tools\pack_storage.ps1 -Flash                           # 重写 21MB 镜像库
 # 再从 selector 里选 watch 启动；需要恢复 selector 时用 tools\flash_app.ps1 -Bin xx.bin -Slot selector
 ```
@@ -93,7 +93,7 @@ copy build\watch.bin ..\storage_src\app-watch-0.1.0.bin   # 一个 id 只能留�
 | `main/watch_time.c` / `.h` | NVS 恢复 + SNTP 校时，`watch_time_get()` 给界面用 |
 | `main/watch_stopwatch.c` / `.h` | 与界面无关的秒表状态机（线程安全） |
 | `main/watch_config.h` | 按键时间窗、刷新周期、界面配色 |
-| `../components/ui_bg` | 斜向渐变背景（selector 与 watch 共用同一份实现） |
+| `../../components/ui_bg` | 斜向渐变背景（selector 与 watch 共用同一份实现） |
 
 ## 可调参数
 

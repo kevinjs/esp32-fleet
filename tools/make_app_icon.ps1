@@ -13,14 +13,14 @@
     源图的透明包围盒由脚本自动探测，所以素材四周留白多少都不影响。
 
 .PARAMETER Source
-    透明底 PNG，通常是 storage_src/faces/face-idle.png 这类表情素材
+    透明底 PNG，通常是 assets/faces/face-idle.png 这类表情素材
 
 .PARAMETER Out
-    输出 PNG，放在 storage_src/icon-<id>.png
+    输出 PNG，放在 assets/icon-<id>.png
 
 .EXAMPLE
-    .\make_app_icon.ps1 -Source ..\storage_src\faces\face-idle.png `
-                        -Out ..\storage_src\icon-xiaozhi.png
+    .\make_app_icon.ps1 -Source ..\assets\faces\face-idle.png `
+                        -Out ..\assets\icon-xiaozhi.png
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Source,

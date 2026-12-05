@@ -64,7 +64,7 @@
 图标不放在固件里，而是跟着镜像库走：
 
 ```
-storage_src/icon-<id>.png          256×256 白色线条 + 透明底（源图）
+assets/icon-<id>.png          256×256 白色线条 + 透明底（源图）
         ↓ pack_storage.ps1 用 System.Drawing 缩放居中、转 ARGB8888
 storage 分区 icon-<id>.bin         12 字节 lv_image_header + 88×88 像素（约 31 KB）
         ↓ 运行时 image_store_read_icon() 读进 PSRAM
@@ -75,7 +75,7 @@ selector 磁贴 lv_image              直接当 lv_image_dsc_t 用，不经过�
 LVGL 那个只有几十 KB 的内部堆上（88×88 ARGB8888 一次就要 31 KB），风险高。
 在打包机上转成 LVGL 原生格式，运行时只是 `fread` + 结构体赋值。
 
-换图标：把新的 `icon-<id>.png` 放进 `storage_src`，重跑 `pack_storage.ps1 -Flash`，
+换图标：把新的 `icon-<id>.png` 放进 `assets`，重跑 `pack_storage.ps1 -Flash`，
 不用重新编译 selector。没有图标的 app 自动回退到烙印汉字/首字母。
 
 ## 存储详情页
@@ -138,7 +138,7 @@ idf.py build
 ## 依赖
 
 - `waveshare/esp32_s3_touch_amoled_1_75c`（BSP，含 LVGL 9.x）
-- 共享组件：`../components/boot_switch`、`../components/cjk_font`、`../components/wifi_config`、`../components/app_settings`
+- 共享组件：`../../components/boot_switch`、`../../components/cjk_font`、`../../components/wifi_config`、`../../components/app_settings`
 - IDF 自带 `spiffs` / `app_update` / `esp_app_format` / `esp_wifi` / `esp_netif` / `esp_driver_i2c`
 
 ## 已知限制
@@ -148,4 +148,4 @@ idf.py build
 - 暂无自动启动上次 app 的倒计时（M4）
 - 只显示 `esp_app_desc.project_name` 与 `version`，还没用 `manifest.json` 里的中文名和图标
 - 没有删除 / 卸载镜像的入口
-- 镜像大小超过 `ota_0`（8MB）时直接报错，需要改分区表
+- 镜像大小超过 `ota_0`（3MB）时直接报错，需要改分区表

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 # 共享组件（boot_switch / cjk_font / ui_bg / app_settings ...）
-set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../components")
+set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../../components")
 
 # selector 不播音频：排除 audio_player。
 # 它 PRIV_REQUIRES esp_audio_codec / esp-dsp，而 selector 的 managed_components 里
