@@ -1,0 +1,420 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+"""release.py - 把当前构建产物收成一个可以上传的 GitHub Release。
+
+分两步，故意不合并：
+
+    python tools/release.py stage  --version 1.0.0     # 收集到 dist/v1.0.0/
+    python tools/release.py upload --version 1.0.0     # 建 release 并上传资产
+
+stage 只读 build/ 与 apps/*/build/，不会重新编译；缺产物就报错让你先 build。
+upload 需要 GitHub token：优先 --token，其次环境变量 GITHUB_TOKEN，最后回落到
+`git credential fill`（Windows 上 GCM 存的凭据通常就带 repo 权限）。
+
+规则见 docs/release.md。
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+
+import aictl  # noqa: E402  复用镜像头解析，避免两处各写一份偏移
+
+DIST = os.path.join(ROOT, "dist")
+
+#: 单文件直刷的可用性 + 素材依赖。新增 app 记得在这里补一行，
+#: 否则 stage 会报错（宁可报错也不要静默漏掉一个 app）。
+STANDALONE = {
+    #  id       可直刷?   联网依赖          缺 storage 的退化
+    "dash":    ("yes", "—", "—"),
+    "gmeter":  ("yes", "—", "—"),
+    "plane":   ("degraded", "—", "中文标签"),
+    "watch":   ("degraded", "可选（SNTP 校时）", "中文文案"),
+    "game":    ("degraded", "可选（DLNA 投屏）", "中文文案 + 音乐"),
+    "xiaozhi": ("no", "必须（WiFi 凭证）", "中文 + 表情"),
+}
+
+LABEL = {"yes": "✅ 刷完即用", "degraded": "⚠ 可用但退化", "no": "❌ 不可用"}
+
+
+class Fail(Exception):
+    pass
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fp:
+        for chunk in iter(lambda: fp.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def app_desc(path):
+    with open(path, "rb") as fp:
+        return aictl.parse_app_desc(fp.read(1 << 20))
+
+
+def load_apps():
+    apps = []
+    base = os.path.join(ROOT, "apps")
+    for name in sorted(os.listdir(base)):
+        p = os.path.join(base, name, "app.json")
+        if not os.path.isfile(p):
+            continue
+        with open(p, encoding="utf-8") as fp:
+            d = json.load(fp)
+        d["_dir"] = os.path.join(base, name)
+        apps.append(d)
+    if not apps:
+        raise Fail("apps/ 下没有找到 app.json")
+    return apps
+
+
+def idf_script():
+    idf_path = os.environ.get("IDF_PATH")
+    if not idf_path:
+        raise Fail("IDF_PATH 未设置：先在 ESP-IDF 终端里跑（Windows: export.ps1）")
+    script = os.path.join(idf_path, "tools", "idf.py")
+    if not os.path.isfile(script):
+        raise Fail("找不到 idf.py：" + script)
+    return script
+
+
+def merge_bin(project_dir, app_bin):
+    """确保 merged-binary.bin 比 app.bin 新；返回合并镜像路径。"""
+    merged = os.path.join(project_dir, "build", "merged-binary.bin")
+    fresh = (os.path.isfile(merged) and os.path.isfile(app_bin)
+             and os.path.getmtime(merged) >= os.path.getmtime(app_bin))
+    if not fresh:
+        print("[release] merge-bin: %s" % os.path.relpath(project_dir, ROOT))
+        code = subprocess.call([sys.executable, idf_script(), "-C", project_dir, "merge-bin"])
+        if code != 0:
+            raise Fail("merge-bin 失败：" + os.path.relpath(project_dir, ROOT))
+    if not os.path.isfile(merged):
+        raise Fail("merge-bin 完成但没有 merged-binary.bin")
+    return merged
+
+
+def require_bin(path, what):
+    if not os.path.isfile(path):
+        raise Fail("%s 不存在：%s\n先跑 python tools/aictl.py build <%s>" %
+                   (what, os.path.relpath(path, ROOT), what))
+    return path
+
+
+def git(*args):
+    return subprocess.check_output(["git"] + list(args), cwd=ROOT).decode("utf-8").strip()
+
+
+def stage(version, skip_merge=False, allow_dirty=False):
+    dirty = git("status", "--porcelain")
+    if dirty and not allow_dirty:
+        raise Fail("工作区不干净，发布产物必须能和 tag 对应：\n" + dirty[:800] +
+                   "\n（先提交，或加 --allow-dirty）")
+    out = os.path.join(DIST, "v" + version)
+    if os.path.isdir(out):
+        shutil.rmtree(out)
+    os.makedirs(out)
+
+    apps = load_apps()
+    missing = [a["id"] for a in apps if a["id"] not in STANDALONE]
+    if missing:
+        raise Fail("这些 app 没在 STANDALONE 表里登记（加一行再发版）：" + ", ".join(missing))
+
+    assets = []
+    rows = []
+
+    for app in apps:
+        app_id, app_ver, board = app["id"], app["version"], app["board"]
+        lib_bin = require_bin(os.path.join(ROOT, "build", board, app_id + ".bin"),
+                              app_id)
+        desc = app_desc(lib_bin)
+        if desc is None:
+            raise Fail("%s.bin 不是有效的 app 镜像" % app_id)
+        if desc["version"] != app_ver:
+            raise Fail("%s.bin 版本 %s 与 app.json 的 %s 不一致（先 rebuild）" %
+                       (app_id, desc["version"], app_ver))
+
+        name = "app-%s-%s.bin" % (app_id, app_ver)
+        shutil.copy2(lib_bin, os.path.join(out, name))
+        assets.append(name)
+
+        kind, net, loss = STANDALONE[app_id]
+        stand = ""
+        if kind != "no":
+            src = os.path.join(app["_dir"], "build", "merged-binary.bin")
+            if not skip_merge:
+                src = merge_bin(app["_dir"], os.path.join(app["_dir"], "build",
+                                                         "%s.bin" % app.get("project", app_id)))
+            require_bin(src, app_id + " 的 merged-binary")
+            mdesc = app_desc_at(src, 0x20000)
+            if mdesc is None or mdesc["version"] != app_ver:
+                raise Fail("%s 的 merged-binary 里 0x20000 处不是 %s %s" %
+                           (app_id, app_id, app_ver))
+            stand = "standalone-%s-%s.bin" % (app_id, app_ver)
+            shutil.copy2(src, os.path.join(out, stand))
+            assets.append(stand)
+
+        rows.append((app_id, app_ver, os.path.getsize(lib_bin), kind, net, loss,
+                     bool(stand)))
+
+    board = apps[0]["board"]
+    sel_dir = os.path.join(ROOT, "platform", "selector")
+    sel_app = require_bin(os.path.join(sel_dir, "build", "selector.bin"), "selector")
+    sel_desc = app_desc(sel_app)
+    if sel_desc is None:
+        raise Fail("selector.bin 不是有效的 app 镜像")
+    if sel_desc["version"] != version:
+        raise Fail("selector 版本 %s 与发版号 %s 不一致：改 platform/selector/CMakeLists.txt "
+                   "的 project(selector VERSION ...)" % (sel_desc["version"], version))
+
+    sel_merged = os.path.join(sel_dir, "build", "merged-binary.bin")
+    if not skip_merge:
+        sel_merged = merge_bin(sel_dir, sel_app)
+    require_bin(sel_merged, "selector 的 merged-binary")
+    sel_name = "fleet-%s-selector.bin" % version
+    shutil.copy2(sel_merged, os.path.join(out, sel_name))
+    assets.append(sel_name)
+
+    storage = require_bin(os.path.join(ROOT, "build", "storage-%s.bin" % board),
+                          "镜像库（pack）")
+    want = aictl.load_partitions(ROOT)["storage"]["size"]
+    got = os.path.getsize(storage)
+    if got != want:
+        raise Fail("镜像库大小 %d != 分区大小 %d" % (got, want))
+    st_name = "fleet-%s-storage.bin" % version
+    shutil.copy2(storage, os.path.join(out, st_name))
+    assets.append(st_name)
+
+    sums = []
+    for name in assets:
+        sums.append("%s  %s" % (sha256(os.path.join(out, name)), name))
+    with open(os.path.join(out, "SHA256SUMS.txt"), "w", encoding="utf-8", newline="\n") as fp:
+        fp.write("\n".join(sums) + "\n")
+
+    head = git("rev-parse", "--short", "HEAD")
+    part = sha256(os.path.join(ROOT, "partitions", "fleet.csv"))[:12]
+    with open(os.path.join(out, "notes.md"), "w", encoding="utf-8", newline="\n") as fp:
+        fp.write(notes(version, head, part, rows, sel_desc, assets))
+
+    print("\n[release] dist/v%s/ 就绪（%d 个资产，%s）" % (
+        version, len(assets), human(sum(os.path.getsize(os.path.join(out, a)) for a in assets))))
+    for name in assets:
+        print("  %-46s %s" % (name, human(os.path.getsize(os.path.join(out, name)))))
+    print("\n下一步：\n"
+          "  git tag -a v%s -m \"esp32-fleet v%s\"\n"
+          "  git push origin v%s\n"
+          "  python tools/release.py upload --version %s" % (version, version, version, version))
+    return out
+
+
+def app_desc_at(path, offset):
+    with open(path, "rb") as fp:
+        fp.seek(offset)
+        blob = fp.read(0x1000)
+    return aictl.parse_app_desc(blob)
+
+
+def human(n):
+    return "%.1f MB" % (n / 1048576.0) if n >= 1048576 else "%.0f KB" % (n / 1024.0)
+
+
+def notes(version, head, part_sha, rows, sel_desc, assets):
+    lines = []
+    add = lines.append
+    add("esp32-fleet **v%s** 的发布产物。镜像全部来自 tag 对应的提交 `%s`，"
+        "由 `tools/aictl.py` 构建、`tools/release.py` 收集。" % (version, head))
+    add("")
+    add("## 怎么刷")
+    add("")
+    add("**整机（推荐，第一次用这块板）** —— 两个文件，两条命令：")
+    add("")
+    add("```bash")
+    add("esptool --chip esp32s3 -p <口> write-flash 0x0      fleet-%s-selector.bin" % version)
+    add("esptool --chip esp32s3 -p <口> write-flash 0x820000 fleet-%s-storage.bin" % version)
+    add("```")
+    add("")
+    add("刷完自动进 selector：6 个 app 都在镜像库里，点一下装进 A/B 槽运行，"
+        "长按 BOOT 随时回到选择器。`selector.bin` 里已经带了 bootloader、分区表和"
+        "清零的 otadata，所以一条命令就能从任意状态（包括空片）恢复。")
+    add("")
+    add("**只更新某个 app** —— 不要整机刷，把它塞进镜像库：")
+    add("")
+    add("```bash")
+    add("cp app-<id>-<ver>.bin <镜像库目录>/     # 同 id 只留一份")
+    add("python tools/aictl.py pack --flash --port <口>")
+    add("```")
+    add("")
+    add("**单文件直刷（不装 selector）** —— `standalone-*.bin` 同样是 0x0 起始的合并镜像：")
+    add("")
+    add("```bash")
+    add("esptool --chip esp32s3 -p <口> write-flash 0x0 standalone-dash-0.1.10.bin")
+    add("```")
+    add("")
+    add("注意它会覆盖 `0x20000` 上的 selector。想回到选择器，重新刷一次 "
+        "`fleet-%s-selector.bin` 即可；NVS（WiFi 凭证、设置）和 storage（字体/表情）"
+        "不受影响。" % version)
+    add("")
+    add("## 单文件能不能直接用")
+    add("")
+    add("| app | 版本 | 直刷后 | 联网依赖 | 缺 storage 素材时 | 单文件 |")
+    add("| --- | --- | --- | --- | --- | --- |")
+    for app_id, ver, _size, kind, net, loss, has_stand in rows:
+        add("| %s | %s | %s | %s | %s | %s |" % (
+            app_id, ver, LABEL[kind], net, loss,
+            "`standalone-%s-%s.bin`" % (app_id, ver) if has_stand else "—（需先配网）"))
+    add("")
+    add("三条要点：")
+    add("")
+    add("1. **WiFi 凭证不在固件里。** 它只存在 NVS，由 selector 的 WIFI 页写入；"
+        "xiaozhi 还支持编译期 `CONFIG_XZ_WIFI_SSID`。所以任何预编译的联网 app 在"
+        "全新设备上都连不上网——不是烧不进去，是不知道连哪张网。xiaozhi 因此不提供单文件。")
+    add("2. **字体和表情在 storage 里**（21 MB 镜像库）。没有它，中文会退化成"
+        "Montserrat 缺字、xiaozhi 用内置表情、game 没有音乐；英文界面和交互不受影响。")
+    add("3. **dash / gmeter 是纯 IMU 应用**，不联网、不读 storage，单文件刷完就是完整体验。")
+    add("")
+    add("## 版本")
+    add("")
+    add("- selector `%s`（`project(selector VERSION %s)`）" % (sel_desc["version"], sel_desc["version"]))
+    add("- 分区表 `partitions/fleet.csv` sha256 前 12 位：`%s`" % part_sha)
+    add("- 资产 `%d` 个，校验和见 `SHA256SUMS.txt`" % len(assets))
+    add("")
+    add("分区表 sha 不同意味着**布局不兼容**：那个版本要用它自己的 selector，"
+        "不能和这个版本的 storage 混用。")
+    return "\n".join(lines) + "\n"
+
+
+# ---------------------------------------------------------------- 上传
+
+def repo_slug():
+    url = git("remote", "get-url", "origin")
+    m = re.search(r"github\.com[:/](?P<owner>[^/]+)/(?P<repo>[^/\s]+?)(?:\.git)?$", url)
+    if not m:
+        raise Fail("看不懂 origin：" + url)
+    return m.group("owner") + "/" + m.group("repo")
+
+
+def token_from_git():
+    try:
+        out = subprocess.check_output(
+            ["git", "credential", "fill"],
+            input=b"protocol=https\nhost=github.com\n\n", cwd=ROOT)
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return None
+    for line in out.decode("utf-8", "replace").splitlines():
+        if line.startswith("password="):
+            return line[len("password="):].strip()
+    return None
+
+
+def api(method, path, token, payload=None, data=None, ctype="application/json",
+        base="https://api.github.com", timeout=900):
+    url = path if path.startswith("http") else base + path
+    body = data
+    if payload is not None:
+        body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=body, method=method)
+    req.add_header("Authorization", "Bearer " + token)
+    req.add_header("Accept", "application/vnd.github+json")
+    req.add_header("User-Agent", "esp32-fleet-release")
+    if body is not None:
+        req.add_header("Content-Type", ctype)
+        req.add_header("Content-Length", str(len(body)))
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw = resp.read()
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", "replace")[:400]
+        raise Fail("%s %s -> HTTP %d\n%s" % (method, url, e.code, detail))
+    if not raw:
+        return {}
+    return json.loads(raw.decode("utf-8"))
+
+
+def upload(version, token=None, draft=False):
+    out = os.path.join(DIST, "v" + version)
+    notes_path = os.path.join(out, "notes.md")
+    if not os.path.isfile(notes_path):
+        raise Fail("先跑 stage：%s 不存在" % os.path.relpath(notes_path, ROOT))
+    token = token or os.environ.get("GITHUB_TOKEN") or token_from_git()
+    if not token:
+        raise Fail("没有 token：设 GITHUB_TOKEN，或用 --token 传一个带 repo 权限的 PAT")
+
+    slug = repo_slug()
+    tag = "v" + version
+    head = git("rev-parse", "HEAD")
+    with open(notes_path, encoding="utf-8") as fp:
+        body = fp.read()
+
+    print("[release] %s @ %s" % (slug, tag))
+    try:
+        rel = api("POST", "/repos/%s/releases" % slug, token, {
+            "tag_name": tag,
+            "target_commitish": head,
+            "name": "esp32-fleet " + tag,
+            "body": body,
+            "draft": draft,
+            "prerelease": False,
+        })
+    except Fail as e:
+        if "already_exists" not in str(e):
+            raise
+        rel = api("GET", "/repos/%s/releases/tags/%s" % (slug, tag), token)
+        print("[release] 已存在，复用 #%s" % rel["id"])
+
+    existing = {a["name"]: a["id"] for a in rel.get("assets", [])}
+    names = sorted(n for n in os.listdir(out) if n.endswith(".bin"))
+    for name in names:
+        path = os.path.join(out, name)
+        size = os.path.getsize(path)
+        if name in existing:
+            print("[release] 覆盖同名资产 %s" % name)
+            api("DELETE", "/repos/%s/releases/assets/%d" % (slug, existing[name]), token)
+        print("[release] 上传 %-42s %s" % (name, human(size)))
+        with open(path, "rb") as fp:
+            data = fp.read()
+        api("POST", rel["upload_url"].split("{")[0] + "?name=" + name, token,
+            data=data, ctype="application/octet-stream")
+    print("[release] 完成：%s" % rel["html_url"])
+    return rel["html_url"]
+
+
+def main(argv):
+    ap = argparse.ArgumentParser(prog="release.py", description="打包 / 上传 GitHub Release")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("stage", help="收集 dist/v<ver>/（不编译）")
+    p.add_argument("--version", required=True)
+    p.add_argument("--skip-merge", action="store_true", help="不跑 merge-bin，用现有文件")
+    p.add_argument("--allow-dirty", action="store_true", help="允许工作区有未提交改动")
+
+    p = sub.add_parser("upload", help="建 release 并上传资产")
+    p.add_argument("--version", required=True)
+    p.add_argument("--token")
+    p.add_argument("--draft", action="store_true")
+
+    args = ap.parse_args(argv)
+    try:
+        if args.cmd == "stage":
+            stage(args.version, args.skip_merge, args.allow_dirty)
+        else:
+            upload(args.version, args.token, args.draft)
+    except Fail as e:
+        print("[E_RELEASE] %s" % e, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

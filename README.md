@@ -262,6 +262,7 @@ python tools/aictl.py check my-app
   为什么没走 Brookesia 融合（短版本在 [`platform/selector/README.md`](platform/selector/README.md)）
 - [plane 体感避障飞机](docs/zh/plane-game-design.md)：倾斜控制、障碍与计分的几何证明、逐帧脏区预算
 - [music app 开发记录](docs/zh/music-app-development.md)：DLNA 投屏链路、圆周律动、音画同步
+- [发版规则](docs/zh/release.md)：版本号怎么加、产物清单、哪些 bin 刷完就能用、上传流程
 - [English overview](docs/en/README.md)：同一套东西的英文简介
 - 契约：[`docs/contract/app.schema.json`](docs/contract/app.schema.json)、[`board.schema.json`](docs/contract/board.schema.json)
 
