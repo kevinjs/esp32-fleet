@@ -7,7 +7,9 @@
 - 镜像 id：`plane`，版本 `0.1.0`
 - 设计文档：[`docs/zh/plane-game-design.md`](../../docs/zh/plane-game-design.md)
 
-<img src="screenshot.png" width="320">
+| 准备开始 | 校准 | 游戏中 | 结束 |
+| --- | --- | --- | --- |
+| <img src="screenshot-device.jpg" width="185"> | <img src="screenshot-2-device.jpg" width="185"> | <img src="screenshot-3-device.jpg" width="185"> | <img src="screenshot-4-device.jpg" width="185"> |
 
 ## 玩法
 

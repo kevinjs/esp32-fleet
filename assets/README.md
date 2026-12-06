@@ -14,6 +14,7 @@ font-*.ttf                  # 共享字库（原样进镜像）
 music-*.wav                 # 可选：本地音频素材（原样进镜像，music app 从 storage 读）。
                             # 默认不放！镜像库不带试音曲，music 没收到投屏时显示「未投屏」
 faces/face-<name>.png       # 共享表情包源图（打包时转成 face-<name>.bin，源图不进镜像）
+device-1.75c.jpg            # 设备外观照，只给 tools/device_mock.py 合成 README 预览用，不进镜像
 _source/                    # 设计原始大图（1000px 以上），只在本机留档，不进镜像也不进 git
 manifest.json               # 脚本自动生成，不要手改
 ```

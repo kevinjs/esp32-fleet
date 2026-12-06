@@ -5,7 +5,7 @@
 
 | 第 0 页 · 音乐（投屏播放中） | 第 1 页 · 律动弹球 |
 | --- | --- |
-| <img src="screenshot.png" width="240"> | <img src="screenshot-2.png" width="240"> |
+| <img src="screenshot-device.jpg" width="260"> | <img src="screenshot-2-device.jpg" width="260"> |
 
 ## 为什么合并
 

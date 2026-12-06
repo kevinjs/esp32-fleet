@@ -36,6 +36,9 @@ python tools\shot.py --from-log build\dump.log --out apps\dash\screenshot.png
 python tools/shot.py --port /dev/ttyACM0 --out shot.png
 ```
 
+出图是 466×466 的正方形，四角在圆屏上并不存在。README 里的设备外观预览是用
+`python tools/device_mock.py <png>` 取内切圆贴进设备照片得到的（`*-device.jpg`）。
+
 ## 为什么这样实现
 
 - **不读屏**：CO5300 走 QSPI，没有可靠的回读通道；app 又是局部刷新，显存里不存在完整一帧。

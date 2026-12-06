@@ -6,7 +6,7 @@
 
 | 表盘 | 倒计时 | 秒表 |
 | --- | --- | --- |
-| <img src="screenshot.png" width="200"> | <img src="screenshot-2.png" width="200"> | <img src="screenshot-3.png" width="200"> |
+| <img src="screenshot-device.jpg" width="220"> | <img src="screenshot-2-device.jpg" width="220"> | <img src="screenshot-3-device.jpg" width="220"> |
 
 | 项 | 内容 |
 | --- | --- |

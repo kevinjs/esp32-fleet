@@ -4,7 +4,7 @@ IMU 驱动的车辆动态显示：路面 + 地平线随横摆/加速变化，外
 
 硬件：Waveshare ESP32-S3-Touch-AMOLED-1.75C（ESP32-S3R8 / 466×466 AMOLED / QMI8658）。
 
-<img src="screenshot.png" width="320">
+<img src="screenshot-device.jpg" width="340">
 
 ## 构建与烧录
 

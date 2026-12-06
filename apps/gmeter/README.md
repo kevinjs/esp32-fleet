@@ -6,7 +6,7 @@
 
 | 姿态页（ADI） | 气泡页 |
 | --- | --- |
-| <img src="screenshot.png" width="260"> | <img src="screenshot-2.png" width="260"> |
+| <img src="screenshot-device.jpg" width="280"> | <img src="screenshot-2-device.jpg" width="280"> |
 
 左右滑动切换两页，底部两个小圆点指示当前页。
 

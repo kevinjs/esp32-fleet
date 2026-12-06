@@ -13,7 +13,7 @@ English: [`docs/en/README.md`](docs/en/README.md)
 
 换 app 不用重新编译、不用连电脑、不用 `idf.py flash`。
 
-<img src="platform/selector/screenshot.png" width="300">
+<img src="platform/selector/screenshot-device.jpg" width="340">
 
 上电第一屏就是 selector：顶部状态栏（Wi-Fi / 时间 / 电量）+ 镜像库里的 app 磁贴（右下角是设置）。
 
@@ -80,22 +80,24 @@ Windows 用户可以用 `tools\pack_storage.ps1 -Flash`、`tools\flash_app.ps1`�
 
 ## 应用
 
-下面每张预览都是**设备实拍**：固件把 LVGL 渲染出的这一帧从串口吐出来，`tools/shot.py` 解成 PNG
-（见 [`components/screen_dump`](components/screen_dump)）。
+下面每张预览里**屏幕上显示的画面都是设备真实渲染的**：固件把 LVGL 渲染出的这一帧从串口吐出来，
+`tools/shot.py` 解成 466×466 PNG（见 [`components/screen_dump`](components/screen_dump)），
+再由 `tools/device_mock.py` 取内切圆贴进设备外观照——截图画布是正方形，四角在圆屏上不存在。
 
 | id | 预览 | 说明 | 状态 |
 | --- | --- | --- | --- |
-| [`dash`](apps/dash) | <img src="apps/dash/screenshot.png" width="96"> | 车载动态仪表：路面/地平线随横摆变化，外环六段随加速度呼吸，IMU 200Hz + Mahony 姿态 | 实验 |
-| [`gmeter`](apps/gmeter) | <img src="apps/gmeter/screenshot.png" width="96"> | 骑行加速度计：去重力 + 滤波 + 零偏标定，圆屏双极性气泡 | 稳定 |
-| [`watch`](apps/watch) | <img src="apps/watch/screenshot.png" width="96"> | 多功能怀表：指针表盘 + 秒表 + 倒计时，SNTP 校时 | 稳定 |
-| [`game`](apps/game) | <img src="apps/game/screenshot.png" width="96"> | 音乐 + 律动弹球：一个进程两页，切页不断音 | 实验 |
-| [`plane`](apps/plane) | <img src="apps/plane/screenshot.png" width="96"> | 长空：IMU 俯仰/滚转控制的竖版躲避小游戏 | 实验 |
-| [`xiaozhi`](apps/xiaozhi) | <img src="apps/xiaozhi/screenshot.png" width="96"> | 小智语音助手：原生 ESP-IDF + WebSocket 对话 + 表情动画 | 稳定 |
-| [`selector`](platform/selector) | <img src="platform/selector/screenshot.png" width="96"> | 常驻启动器（写在 `factory`，永远不被覆盖） | 稳定 |
+| [`dash`](apps/dash) | <img src="apps/dash/screenshot-device.jpg" width="112"> | 车载动态仪表：路面/地平线随横摆变化，外环六段随加速度呼吸，IMU 200Hz + Mahony 姿态 | 实验 |
+| [`gmeter`](apps/gmeter) | <img src="apps/gmeter/screenshot-device.jpg" width="112"> | 骑行加速度计：去重力 + 滤波 + 零偏标定，圆屏双极性气泡 | 稳定 |
+| [`watch`](apps/watch) | <img src="apps/watch/screenshot-device.jpg" width="112"> | 多功能怀表：指针表盘 + 秒表 + 倒计时，SNTP 校时 | 稳定 |
+| [`game`](apps/game) | <img src="apps/game/screenshot-device.jpg" width="112"> | 音乐 + 律动弹球：一个进程两页，切页不断音 | 实验 |
+| [`plane`](apps/plane) | <img src="apps/plane/screenshot-device.jpg" width="112"> | 长空：IMU 俯仰/滚转控制的竖版躲避小游戏 | 实验 |
+| [`xiaozhi`](apps/xiaozhi) | <img src="apps/xiaozhi/screenshot-device.jpg" width="112"> | 小智语音助手：原生 ESP-IDF + WebSocket 对话 + 表情动画 | 稳定 |
+| [`selector`](platform/selector) | <img src="platform/selector/screenshot-device.jpg" width="112"> | 常驻启动器（写在 `factory`，永远不被覆盖） | 稳定 |
 | [`labs/music`](labs/music) | — | 历史上的独立音乐 app，已被 `game` 的音乐页取代 | 归档 |
 
-多屏的 app 在各自目录下还有 `screenshot-2.png`、`screenshot-3.png`…，逐屏都截到了；翻页靠串口注入真实触摸
-（`c X Y` 点按、`d X Y DX DY N` 滑动，见 `components/screen_dump`），不需要给 app 加调试代码。
+多屏的 app 在各自目录下还有 `screenshot-2-device.jpg`、`screenshot-3-device.jpg`…，逐屏都截到了；
+翻页靠串口注入真实触摸（`c X Y` 点按、`d X Y DX DY N` 滑动，见 `components/screen_dump`），
+不需要给 app 加调试代码。原始的方形截图 `screenshot*.png` 也留在原地。
 
 ## 加一个自己的 app
 

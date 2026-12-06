@@ -22,6 +22,7 @@ PowerShell 脚本是 Windows 上的便捷封装，两者行为一致——偏移
 | `aictl verify --port COM3` | 回读 otadata 与三个槽的 app 描述，告诉你设备实际会启动谁 |
 | `aictl setboot 0\|1\|selector` | 直接改 otadata 指定下次从哪个槽启动（`selector` = 清空 otadata 回落到 factory） |
 | [`shot.py`](shot.py) | 把固件 dump 的一帧解成 PNG（`--from-log` 读 `capture_log.ps1` 抓的日志，`--port` 直接开串口）|
+| [`device_mock.py`](device_mock.py) | 把正方截图的内切圆合成到设备外观照（`assets/device-1.75c.jpg`），生成 README 用的 `*-device.jpg` |
 
 所有命令都支持 `--json`，输出统一信封：
 
@@ -82,6 +83,14 @@ python tools/aictl.py verify --port COM3
 ```powershell
 .\tools\capture_log.ps1 -Send s -Seconds 25 -OutFile build\dump.log
 python tools\shot.py --from-log build\dump.log --out apps\dash\screenshot.png
+```
+
+`shot.py` 出来的是 466×466 正方形画布，四角在真机上并不存在。README 里的预览用
+`device_mock.py` 取它的内切圆贴到设备照片的圆形屏幕里（换照片只改脚本顶部的圆心/半径）：
+
+```powershell
+python tools\device_mock.py apps\dash\screenshot.png      # -> apps/dash/screenshot-device.jpg
+python tools\device_mock.py --all                         # 所有 app 与 selector 的 screenshot*.png
 ```
 
 Windows 等价命令：

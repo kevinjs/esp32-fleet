@@ -55,11 +55,11 @@ Wi-Fi 配网都是原生实现（`settings_ui.c` / `storage_ui.c` / `wifi_setup.
 
 | 首页（第 1 页） | 首页（第 2 页） |
 | --- | --- |
-| <img src="screenshot.png" width="240"> | <img src="screenshot-2.png" width="240"> |
+| <img src="screenshot-device.jpg" width="260"> | <img src="screenshot-2-device.jpg" width="260"> |
 
 | 设置 | 存储详情 | Wi-Fi 设置 |
 | --- | --- | --- |
-| <img src="screenshot-3.png" width="200"> | <img src="screenshot-4.png" width="200"> | <img src="screenshot-5.png" width="200"> |
+| <img src="screenshot-3-device.jpg" width="225"> | <img src="screenshot-4-device.jpg" width="225"> | <img src="screenshot-5-device.jpg" width="225"> |
 
 ```
    ཱྀ 20:16  ▮100%          ← 状态栏：Wi-Fi | 时间 | 电量
