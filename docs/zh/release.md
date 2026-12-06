@@ -43,11 +43,17 @@ python tools/aictl.py verify --port <口>   # 三个槽的版本号要对得上
 
 | 文件 | 写到哪 | 用途 |
 | --- | --- | --- |
-| `fleet-X.Y.Z-selector.bin` | `0x0` | 合并镜像：bootloader + 分区表 + 清零的 otadata + selector@`0x20000`。从空片或任意状态一条命令恢复成"有选择器的设备" |
+| `fleet-X.Y.Z-full.bin` | `0x0` | **整片镜像**：bootloader + 分区表 + 空 otadata + selector + 21 MB 镜像库。一条命令出厂，刷完进 selector 按需装 app；会连 `nvs` 一起覆盖 |
+| `fleet-X.Y.Z-selector.bin` | `0x0` | 合并镜像：bootloader + 分区表 + 清零的 otadata + selector@`0x20000`。从空片或任意状态恢复成"有选择器的设备" |
 | `fleet-X.Y.Z-storage.bin` | `0x820000` | 21 MB 镜像库：6 个 app + 中文字体 + 表情 + 磁贴图标 |
 | `app-<id>-<ver>.bin` | 镜像库 / ota 槽 | 单独更新某个 app；同 id 只留一份 |
 | `standalone-<id>-<ver>.bin` | `0x0` | 单 app 合并镜像，不装 selector 直接跑（xiaozhi 不出，见下） |
 | `SHA256SUMS.txt` | — | `sha256sum -c` 可用 |
+
+`full` 与 `selector` + `storage` 两条命令写进去的字节完全相同，区别只有两点：`full`
+是一条命令、且从 `0x0` 连续写会覆盖 `nvs`（WiFi 凭证、亮度、标定）。想保留配置就
+用两条命令分段写，跳过 `0x9000`。`full` 不含任何设备私有数据——`stage` 生成时会
+检查 `nvs` 区是否全 `0xFF`，有非空字节直接拒绝发布。
 
 `notes.md` 是自动生成的 Release 正文，含安装命令、各 app 直刷可用性表和分区表指纹。
 

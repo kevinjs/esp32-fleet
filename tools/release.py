@@ -34,6 +34,11 @@ import aictl  # noqa: E402  复用镜像头解析，避免两处各写一份偏�
 
 DIST = os.path.join(ROOT, "dist")
 
+#: 整片镜像里两个固定落位的段：bootloader 在 0x0，分区表在 0x8000。
+#: 其余段（factory / storage）从 partitions/fleet.csv 读，避免和第二份事实来源。
+BOOTLOADER_OFFSET = 0x0
+PARTITION_TABLE_OFFSET = 0x8000
+
 #: 单文件直刷的可用性 + 素材依赖。新增 app 记得在这里补一行，
 #: 否则 stage 会报错（宁可报错也不要静默漏掉一个 app）。
 STANDALONE = {
@@ -118,6 +123,45 @@ def git(*args):
     return subprocess.check_output(["git"] + list(args), cwd=ROOT).decode("utf-8").strip()
 
 
+def build_full_image(dest, version, selector_merged, storage):
+    """把 selector 合并镜像和镜像库拼成一整片 flash 镜像（0x0 起）。
+
+    不重新编译：两段本来就在各自的最终地址上，这里只是按地址落位，未用区域填
+    0xFF。所以刷 0x0 一条命令就能同时得到 selector 和全部 app，代价是连 NVS 一起
+    覆盖（WiFi 凭证要重新配）。NVS 区必须是空白，否则说明镜像里夹了设备私有数据。
+    """
+    parts = aictl.load_partitions(ROOT)
+    factory = parts["factory"]
+    storage_off = parts["storage"]["offset"]
+    total = storage_off + parts["storage"]["size"]
+
+    img = bytearray(b"\xff" * total)
+
+    def place(offset, path, what):
+        with open(path, "rb") as fp:
+            data = fp.read()
+        end = offset + len(data)
+        if end > total:
+            raise Fail("%s 超出镜像末尾：0x%X > 0x%X" % (what, end, total))
+        img[offset:end] = data
+
+    place(BOOTLOADER_OFFSET, selector_merged, "selector 合并镜像")
+    place(storage_off, storage, "镜像库")
+
+    nvs = parts["nvs"]
+    dirty = sum(1 for b in img[nvs["offset"]:nvs["offset"] + nvs["size"]] if b != 0xFF)
+    if dirty:
+        raise Fail("整片镜像的 NVS 区有 %d 个非空字节，可能夹带了设备凭证，拒绝发布" % dirty)
+
+    with open(dest, "wb") as fp:
+        fp.write(img)
+
+    desc = app_desc_at(dest, factory["offset"])
+    if desc is None or desc["version"] != version:
+        raise Fail("整片镜像的 factory 分区不是 selector %s" % version)
+    return total
+
+
 def stage(version, skip_merge=False, allow_dirty=False):
     dirty = git("status", "--porcelain")
     if dirty and not allow_dirty:
@@ -198,6 +242,12 @@ def stage(version, skip_merge=False, allow_dirty=False):
     shutil.copy2(storage, os.path.join(out, st_name))
     assets.append(st_name)
 
+    full_name = "fleet-%s-full.bin" % version
+    full_total = build_full_image(os.path.join(out, full_name), version, sel_merged, storage)
+    assets.append(full_name)
+    print("[release] 整片镜像 %s（0x0 一条命令，含 selector + 全部 app，%s）" %
+          (full_name, human(full_total)))
+
     sums = []
     for name in assets:
         sums.append("%s  %s" % (sha256(os.path.join(out, name)), name))
@@ -239,7 +289,18 @@ def notes(version, head, part_sha, rows, sel_desc, assets):
     add("")
     add("## 怎么刷")
     add("")
-    add("**整机（推荐，第一次用这块板）** —— 两个文件，两条命令：")
+    add("**整机一个文件（最省事）** —— 下载 `fleet-%s-full.bin`，一条命令：" % version)
+    add("")
+    add("```bash")
+    add("esptool --chip esp32s3 -p <口> write-flash 0x0 fleet-%s-full.bin" % version)
+    add("```")
+    add("")
+    add("刷完直接进 selector：6 个 app 已经躺在镜像库里，**按需点选安装**——点哪个才把哪个"
+        "写进运行槽，不点的都不占运行空间；想换应用回 selector 再点另一个，不用重新刷机。"
+        "`full` 从 `0x0` 连续写到镜像库末尾，会连 `nvs` 一起覆盖，WiFi 凭证和 IMU 标定"
+        "要在 selector 里重新配一次。")
+    add("")
+    add("**整机两个文件（想保留 WiFi 凭证和标定）** —— 分段写，跳过 `nvs`：")
     add("")
     add("```bash")
     add("esptool --chip esp32s3 -p <口> write-flash 0x0      fleet-%s-selector.bin" % version)
@@ -360,7 +421,7 @@ def api(method, path, token, payload=None, data=None, ctype="application/json",
     raise Fail(last or "未知网络错误")
 
 
-def upload(version, token=None, draft=False):
+def upload(version, token=None, draft=False, only=None):
     out = os.path.join(DIST, "v" + version)
     notes_path = os.path.join(out, "notes.md")
     if not os.path.isfile(notes_path):
@@ -390,9 +451,18 @@ def upload(version, token=None, draft=False):
             raise
         rel = api("GET", "/repos/%s/releases/tags/%s" % (slug, tag), token)
         print("[release] 已存在，复用 #%s" % rel["id"])
+        if rel.get("body") != body:
+            print("[release] 用 notes.md 更新 release 正文")
+            rel = api("PATCH", "/repos/%s/releases/%d" % (slug, rel["id"]), token,
+                      {"body": body})
 
     existing = {a["name"]: a["id"] for a in rel.get("assets", [])}
     names = sorted(n for n in os.listdir(out) if n.endswith(".bin"))
+    if only:
+        unknown = sorted(set(only) - set(names))
+        if unknown:
+            raise Fail("dist/v%s 里没有这些资产：%s" % (version, ", ".join(unknown)))
+        names = [n for n in names if n in only]
     for name in names:
         path = os.path.join(out, name)
         size = os.path.getsize(path)
@@ -421,13 +491,15 @@ def main(argv):
     p.add_argument("--version", required=True)
     p.add_argument("--token")
     p.add_argument("--draft", action="store_true")
+    p.add_argument("--only", action="append", metavar="NAME",
+                   help="只传指定资产，可重复（默认传 dist 里全部 .bin）")
 
     args = ap.parse_args(argv)
     try:
         if args.cmd == "stage":
             stage(args.version, args.skip_merge, args.allow_dirty)
         else:
-            upload(args.version, args.token, args.draft)
+            upload(args.version, args.token, args.draft, args.only)
     except Fail as e:
         print("[E_RELEASE] %s" % e, file=sys.stderr)
         return 1
