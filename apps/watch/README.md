@@ -2,7 +2,11 @@
 
 466×466 圆形 AMOLED 上的「表盘 + 秒表」。离线可用，联网后自动校时。
 
-<img src="screenshot.png" width="320">
+三页左右滑动切换：
+
+| 表盘 | 倒计时 | 秒表 |
+| --- | --- | --- |
+| <img src="screenshot.png" width="200"> | <img src="screenshot-2.png" width="200"> | <img src="screenshot-3.png" width="200"> |
 
 | 项 | 内容 |
 | --- | --- |

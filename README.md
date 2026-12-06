@@ -94,6 +94,9 @@ Windows 用户可以用 `tools\pack_storage.ps1 -Flash`、`tools\flash_app.ps1`�
 | [`selector`](platform/selector) | <img src="platform/selector/screenshot.png" width="96"> | 常驻启动器（写在 `factory`，永远不被覆盖） | 稳定 |
 | [`labs/music`](labs/music) | — | 历史上的独立音乐 app，已被 `game` 的音乐页取代 | 归档 |
 
+多屏的 app 在各自目录下还有 `screenshot-2.png`、`screenshot-3.png`…，逐屏都截到了；翻页靠串口注入真实触摸
+（`c X Y` 点按、`d X Y DX DY N` 滑动，见 `components/screen_dump`），不需要给 app 加调试代码。
+
 ## 加一个自己的 app
 
 ```bash

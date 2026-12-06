@@ -4,7 +4,13 @@
 
 ## 界面
 
-<img src="screenshot.png" width="360">
+| 首页（第 1 页） | 首页（第 2 页） |
+| --- | --- |
+| <img src="screenshot.png" width="240"> | <img src="screenshot-2.png" width="240"> |
+
+| 设置 | 存储详情 | Wi-Fi 设置 |
+| --- | --- | --- |
+| <img src="screenshot-3.png" width="200"> | <img src="screenshot-4.png" width="200"> | <img src="screenshot-5.png" width="200"> |
 
 ```
    ཱྀ 20:16  ▮100%          ← 状态栏：Wi-Fi | 时间 | 电量
