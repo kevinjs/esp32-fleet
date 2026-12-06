@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 440" width="1000" height="440" font-family="-apple-system, 'Segoe UI', 'Noto Sans CJK SC', sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#57606a"/>
+    </marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#cf222e"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="440" fill="#ffffff"/>
+  <text x="35" y="32" font-size="19" font-weight="600" fill="#1f2328">启动决策：谁决定这一次开哪份固件</text>
+  <text x="35" y="54" font-size="12.5" fill="#57606a">bootloader 只看 otadata 里的 seq，不经过 factory；"回到选择器"的能力因此放在每个 app 内部（components/boot_switch）。</text>
+
+  <rect x="420" y="72" width="160" height="38" rx="19" fill="#f6f8fa" stroke="#afb8c1"/>
+  <text x="500" y="96" font-size="13" text-anchor="middle" fill="#1f2328">上电 / 复位</text>
+  <line x1="500" y1="110" x2="500" y2="132" stroke="#57606a" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <rect x="330" y="132" width="340" height="50" rx="6" fill="#ddf4ff" stroke="#0969da"/>
+  <text x="500" y="153" font-size="13" font-weight="600" text-anchor="middle" fill="#0a3069">二级 bootloader</text>
+  <text x="500" y="171" font-size="11.5" text-anchor="middle" fill="#0a3069">读 otadata（0x10000）：ota_seq + CRC</text>
+
+  <line x1="500" y1="182" x2="500" y2="200" stroke="#57606a" stroke-width="1.5"/>
+  <line x1="180" y1="200" x2="820" y2="200" stroke="#57606a" stroke-width="1.5"/>
+  <line x1="180" y1="200" x2="180" y2="220" stroke="#57606a" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="500" y1="200" x2="500" y2="220" stroke="#57606a" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="820" y1="200" x2="820" y2="220" stroke="#57606a" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <rect x="45" y="220" width="270" height="66" rx="6" fill="#dafbe1" stroke="#1a7f37"/>
+  <text x="180" y="243" font-size="13" font-weight="600" text-anchor="middle" fill="#04410f">seq 为奇数 → ota_0（0x220000）</text>
+  <text x="180" y="262" font-size="11.5" text-anchor="middle" fill="#57606a">运行槽 A 里的 app</text>
+  <text x="180" y="277" font-size="11" text-anchor="middle" fill="#1a7f37">index = (seq-1) % 2</text>
+
+  <rect x="365" y="220" width="270" height="66" rx="6" fill="#dafbe1" stroke="#1a7f37"/>
+  <text x="500" y="243" font-size="13" font-weight="600" text-anchor="middle" fill="#04410f">seq 为偶数 → ota_1（0x520000）</text>
+  <text x="500" y="262" font-size="11.5" text-anchor="middle" fill="#57606a">运行槽 B 里的 app</text>
+  <text x="500" y="277" font-size="11" text-anchor="middle" fill="#1a7f37">最近两个 app 各占一槽</text>
+
+  <rect x="685" y="220" width="270" height="66" rx="6" fill="#ddf4ff" stroke="#0969da"/>
+  <text x="820" y="243" font-size="13" font-weight="600" text-anchor="middle" fill="#0a3069">空 / CRC 无效 → factory</text>
+  <text x="820" y="262" font-size="11.5" text-anchor="middle" fill="#57606a">0x20000 的 selector</text>
+  <text x="820" y="277" font-size="11" text-anchor="middle" fill="#0969da">出厂即此状态，永远可回</text>
+
+  <line x1="180" y1="286" x2="180" y2="306" stroke="#57606a" stroke-width="1.5" marker-end="url(#a)"/>
+  <line x1="500" y1="286" x2="500" y2="306" stroke="#57606a" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <rect x="45" y="306" width="540" height="46" rx="6" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="60" y="326" font-size="12" font-weight="600" fill="#1f2328">app 内的 boot_switch</text>
+  <text x="60" y="343" font-size="11.5" fill="#57606a">NVS tries++ ；首帧出来调 mark_boot_ok() 清零；长按 BOOT 3 秒随时回选择器</text>
+
+  <path d="M180 352 L180 372 L820 372 L820 320" fill="none" stroke="#cf222e" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#r)"/>
+  <path d="M500 352 L500 372" fill="none" stroke="#cf222e" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="592" y="390" font-size="11.5" text-anchor="middle" fill="#cf222e">擦除 otadata → reboot：tries 达上限，或长按 BOOT 3s</text>
+
+  <text x="35" y="416" font-size="11.5" fill="#57606a">注：GPIO0 是 download strap，上电时按住会进 ROM 下载模式，所以"回选择器"只支持运行中长按。</text>
+</svg>

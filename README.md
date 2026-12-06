@@ -32,7 +32,119 @@ English: [`docs/en/README.md`](docs/en/README.md)
 这些是**事实**，只写在 [`boards/esp32s3-amoled175/board.json`](boards/esp32s3-amoled175/board.json) 里，
 其余地方（文档、脚本、技能）一律引用它，不重复写数字。
 
+## 架构
+
+一句话：**没有容器，只有"换固件"**。selector 是一个常驻的小固件，负责列出镜像库里的 app、
+把它们写进运行槽、然后重启；每个 app 是完整的 ESP-IDF 工程，运行时不与任何东西共享地址空间。
+
+<img src="docs/diagrams/layers.svg" width="100%">
+
+三层职责很清楚：
+
+| 层 | 是什么 | 谁负责 |
+| --- | --- | --- |
+| 应用层 | 6 个 app，各自一个 ESP-IDF 工程、一个 `.bin` | `apps/<id>/` |
+| 平台层 | selector：扫描镜像库、装 app、切槽、设置页 | `platform/selector/` |
+| 数据层 | 21MB SPIFFS 镜像库：app 镜像、图标、中文字库、表情、音频 | `assets/` → `storage` 分区 |
+
+共享组件（`components/`）是**源码级**共享，不是运行时插件：每个 app 编译时各自把需要的组件
+链接进自己的固件。所以 app 之间唯一的运行期耦合面就是 `storage` 里的数据（同一份 2MB 中文字库
+只存一次，不用每个固件各带一份）。
+
+### Flash 布局
+
+<img src="docs/diagrams/flash-map.svg" width="100%">
+
+| 分区 | 偏移 | 大小 | 用途 |
+| --- | --- | --- | --- |
+| `nvs` | `0x9000` | 24KB | 标定零偏、Wi-Fi 凭证、音量/亮度（selector 与 app 共用） |
+| `phy_init` | `0xF000` | 4KB | 射频校准 |
+| `otadata` | `0x10000` | 8KB | 启动槽选择（**只有 `aictl setboot` 会写**） |
+| `factory` | `0x20000` | 2MB | selector，永远不被覆盖 |
+| `ota_0` | `0x220000` | 3MB | 运行槽 A |
+| `ota_1` | `0x520000` | 3MB | 运行槽 B |
+| `storage` | `0x820000` | 21MB | SPIFFS 镜像库 |
+
+表尾还有 1MB 未分配。`nvs` 的偏移和大小与历史布局一致，所以换分区表不会丢标定数据。
+2MB / 3MB / 21MB 这三个数不是拍脑袋：selector 自己 1.3MB（2MB 够且留余量），最大的 app
+（xiaozhi 2.1MB）留 30% 余量放进 3MB 槽，剩下的全给镜像库（按 0.7MB 一个 app 能放约 25 个）。
+
+### 启动决策
+
+<img src="docs/diagrams/boot-flow.svg" width="100%">
+
+bootloader 只看 `otadata` 里的 `ota_seq`：`index = (seq - 1) % 2`，**奇数 → `ota_0`，偶数 → `ota_1`**，
+空或 CRC 无效就回落到 `factory`。注意它**不经过 `factory`**——直接跳槽，所以"回选择器"的能力
+不能指望 selector，必须在 app 内部，这就是 `components/boot_switch` 存在的原因：
+
+- 每次启动 `tries++`，UI 首帧出来后 `boot_switch_mark_boot_ok()` 清零；
+- 连续失败达到上限 → 擦 `otadata` → 重启回 selector（不会变砖）；
+- 运行中长按 BOOT 3 秒 → 同样擦 `otadata` 重启。
+- 上电时按住 BOOT 不行：GPIO0 是 download strap，会直接进 ROM 下载模式。
+
+### 装一个 app 的过程
+
+<img src="docs/diagrams/install-flow.svg" width="100%">
+
+关键实现（`platform/selector/main/image_install.c`）：
+
+- 先读镜像头的 `esp_app_desc_t`，校验 `magic_word`，不是合法 app 就原地报错；
+- 拿**编译期写进描述符的 `app_elf_sha256`** 跟两个槽里已有的镜像比对：命中就只切启动分区
+  （< 1 秒），不命中才整包写（1.7~2.1MB，10~20 秒）。用 elf 摘要而不是版本号，是因为
+  同一版本重编译两次 sha 会变、手动烧过别的 app 也能正确识别；
+- 目标槽选"当前没在启动"的那个，保留 A/B 语义；写入按 32KB 一块（每次 `esp_ota_write` 都会
+  关闭 flash cache，4KB 一块会让 CPU 一直停摆）；
+- 大小超过槽容量直接报错，不会写到一半失败；中途失败 `esp_ota_abort`，槽里的旧镜像不受影响。
+
+### 一个 app 的结构
+
+```
+apps/watch/
+├── CMakeLists.txt          project(watch VERSION 0.2.4) + EXTRA_COMPONENT_DIRS → ../../components
+├── app.json                id / version / 需要的板级能力（aictl 用它做契约校验与打包）
+├── partitions.csv          与 partitions/fleet.csv 逐字节一致（aictl check 用 sha256 卡住）
+├── sdkconfig.defaults      CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv" + 组件开关
+├── main/
+│   ├── CMakeLists.txt      idf_component_register(... REQUIRES boot_switch cjk_font ui_bg ...)
+│   ├── idf_component.yml   waveshare/esp32_s3_touch_amoled_1_75c（BSP，含 LVGL 9）
+│   └── main.c              app_main()：boot_switch_init → UI → mark_boot_ok → 空闲循环
+└── README.md               截图、参数、踩坑
+```
+
+三个硬要求（`aictl check` 会逐一验证）：
+
+1. **`app.json`** 与目录名、`CMakeLists.txt` 里的 `project()`、分区表副本三者自洽；
+2. **链接 `components/boot_switch`** 并在 UI 首帧后调 `boot_switch_mark_boot_ok()`，否则这个 app
+   进去就出不来（没有 PC 的情况下）；
+3. **`partitions.csv` 必须与 `partitions/fleet.csv` 完全一致** —— 一份事实来源，靠哈希守住漂移。
+
+启动顺序（以 watch 为例）：`nvs_flash_init` → `boot_switch_init`（尽早，保证 UI 挂了也能长按返回）
+→ `wifi_config_autoconnect`（共享 NVS 里的凭证）→ 各 app 自己的初始化 → 建 UI →
+套用 selector 里存的亮度 → `boot_switch_mark_boot_ok()` → 空闲循环。
+
+### 从源码到设备
+
+| 阶段 | 命令 | 产物 |
+| --- | --- | --- |
+| 建工程 | `aictl new my-app` | `apps/my-app/`（从 `examples/hello-app` 生成） |
+| 校验 | `aictl check` | 契约与分区表一致性，失败退出码 1，可当 CI 门禁 |
+| 编译 | `aictl build all` | `build/esp32s3-amoled175/<id>.bin` |
+| 调试烧录 | `aictl deploy <id> --slot 0` + `setboot 0` | 直接写运行槽，绕过镜像库 |
+| 发布打包 | `cp <id>.bin assets/app-<id>-<ver>.bin` → `aictl pack --flash` | 21MB SPIFFS 镜像写进 `storage`（约 80s） |
+| 上机安装 | 设备上点磁贴 | selector 写槽 + 切 otadata |
+| 排查 | `aictl verify --port COM3` | 回读 otadata 与每个槽的 project/版本/编译时间/elf 摘要 |
+
+`aictl` 每次运行都重新解析 `partitions/fleet.csv`，偏移和上限不写死在脚本里——改布局不会
+悄悄让工具和固件对不上。
+
+### 为什么不是 Brookesia 的 app 容器
+
+见 [`platform/selector/README.md`](platform/selector/README.md#为什么是-selector而不是基于-brookesia-扩-app)：
+整包 8.5MB 装不进 2MB 的 factory、binding 异步多 2~10ms、声明式 arc 没有起止角、
+实时仪表需要独占时基。完整论证在 [`docs/zh/multi-app-image-management.md`](docs/zh/multi-app-image-management.md) 第 2 节。
+
 ## 目录
+
 
 ```
 platform/selector/        常驻启动器（写 factory，2MB）
@@ -141,6 +253,10 @@ python tools/aictl.py check my-app
    表现为整圈元素重影。要么把脏区合并（整页宽 × 纵向窄带），要么减少每帧脏区数。
 
 ## 文档
+
+**架构图**（`docs/diagrams/`，SVG 手写，可改）：[分层结构](docs/diagrams/layers.svg)、
+[Flash 布局](docs/diagrams/flash-map.svg)、[启动决策](docs/diagrams/boot-flow.svg)、
+[安装时序](docs/diagrams/install-flow.svg)。项目海报：[SVG](docs/poster.svg) / [PNG](docs/poster.png)。
 
 - [多 app 镜像管理方案](docs/zh/multi-app-image-management.md)：分区布局、镜像库结构、启动切换流程、
   为什么没走 Brookesia 融合（短版本在 [`platform/selector/README.md`](platform/selector/README.md)）

@@ -1,0 +1,188 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1240 1754" width="1240" height="1754" font-family="-apple-system, 'Segoe UI', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif">
+  <defs>
+    <marker id="p1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0969da"/>
+    </marker>
+    <marker id="p2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#cf222e"/>
+    </marker>
+    <linearGradient id="hd" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d1117"/>
+      <stop offset="1" stop-color="#161b22"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1240" height="1754" fill="#ffffff"/>
+
+  <!-- ============ header ============ -->
+  <rect x="0" y="0" width="1240" height="206" fill="url(#hd)"/>
+  <rect x="0" y="206" width="1240" height="5" fill="#0969da"/>
+  <text x="64" y="104" font-size="66" font-weight="700" fill="#ffffff" letter-spacing="-1">esp32-fleet</text>
+  <text x="66" y="150" font-size="23" fill="#9fb0c6">把 app 变成可安装的包 · ESP32-S3 圆屏上的多应用运行环境</text>
+  <text x="1176" y="96" font-size="17" text-anchor="end" fill="#8b949e">32MB Flash · 466×466 AMOLED · 8MB PSRAM</text>
+  <text x="1176" y="124" font-size="17" text-anchor="end" fill="#8b949e">ESP-IDF v6.1 · LVGL 9 · SPIFFS 镜像库</text>
+  <text x="1176" y="152" font-size="17" text-anchor="end" fill="#58a6ff">github.com/kevinjs/esp32-fleet</text>
+
+  <!-- ============ KPI ============ -->
+  <g>
+    <rect x="64" y="240" width="268" height="104" rx="10" fill="#f6f8fa" stroke="#d8dee4"/>
+    <text x="86" y="292" font-size="38" font-weight="700" fill="#0d1117">6</text>
+    <text x="86" y="318" font-size="14.5" fill="#57606a">个 app 镜像</text>
+    <text x="86" y="336" font-size="11.5" fill="#8c959f">dash · gmeter · watch · game · plane · xiaozhi</text>
+
+    <rect x="348" y="240" width="268" height="104" rx="10" fill="#f6f8fa" stroke="#d8dee4"/>
+    <text x="370" y="292" font-size="38" font-weight="700" fill="#0d1117">21 MB</text>
+    <text x="370" y="318" font-size="14.5" fill="#57606a">镜像库（storage 分区）</text>
+    <text x="370" y="336" font-size="11.5" fill="#8c959f">按 0.7MB 一个算，约 25 个 app</text>
+
+    <rect x="632" y="240" width="268" height="104" rx="10" fill="#f6f8fa" stroke="#d8dee4"/>
+    <text x="654" y="292" font-size="38" font-weight="700" fill="#0d1117">2 槽</text>
+    <text x="654" y="318" font-size="14.5" fill="#57606a">A/B 运行槽，切回 &lt; 1 秒</text>
+    <text x="654" y="336" font-size="11.5" fill="#8c959f">只改 otadata，不产生擦写</text>
+
+    <rect x="916" y="240" width="260" height="104" rx="10" fill="#f6f8fa" stroke="#d8dee4"/>
+    <text x="938" y="292" font-size="38" font-weight="700" fill="#0d1117">1.3 MB</text>
+    <text x="938" y="318" font-size="14.5" fill="#57606a">selector 本身</text>
+    <text x="938" y="336" font-size="11.5" fill="#8c959f">常驻 2MB factory，永不被覆盖</text>
+  </g>
+
+  <!-- ============ section 1: model ============ -->
+  <rect x="64" y="392" width="7" height="22" fill="#0969da"/>
+  <text x="84" y="411" font-size="21" font-weight="700" fill="#0d1117">运行模型：常驻启动器 + 镜像库 + 双运行槽</text>
+  <text x="84" y="434" font-size="13.5" fill="#57606a">没有运行时容器：每个 app 是完整固件，selector 只负责"列出 → 安装 → 换个槽重启"。</text>
+
+  <!-- storage -->
+  <rect x="64" y="456" width="292" height="132" rx="8" fill="#fff8c5" stroke="#d4a72c"/>
+  <text x="82" y="482" font-size="16.5" font-weight="700" fill="#4d2d00">storage · 21MB SPIFFS</text>
+  <text x="82" y="504" font-size="12.5" fill="#7d4e00">镜像库（数据，不是固件）</text>
+  <g font-family="ui-monospace, Consolas, monospace" font-size="12.5" fill="#5c4400">
+    <text x="82" y="528">app-&lt;id&gt;-&lt;ver&gt;.bin</text>
+    <text x="82" y="546">icon-&lt;id&gt;.bin · font-cjk.ttf</text>
+    <text x="82" y="564">face-*.bin · manifest.json</text>
+  </g>
+
+  <!-- selector -->
+  <rect x="474" y="456" width="292" height="132" rx="8" fill="#ddf4ff" stroke="#0969da"/>
+  <text x="492" y="482" font-size="16.5" font-weight="700" fill="#0a3069">selector · factory 2MB</text>
+  <text x="492" y="504" font-size="12.5" fill="#0a3069">启动选择器（永不被覆盖）</text>
+  <g font-size="12.5" fill="#0a3069">
+    <text x="492" y="528">磁贴网格 · 状态栏 · 设置页</text>
+    <text x="492" y="546">扫描镜像 / 写槽 / 切 otadata</text>
+    <text x="492" y="564">安装进度浮层与失败原因</text>
+  </g>
+
+  <!-- slots -->
+  <rect x="884" y="456" width="292" height="60" rx="8" fill="#dafbe1" stroke="#1a7f37"/>
+  <text x="902" y="480" font-size="14.5" font-weight="700" fill="#04410f">ota_0 · 3MB</text>
+  <text x="902" y="500" font-size="11.5" fill="#57606a">运行槽 A（最近用过的 app）</text>
+  <rect x="884" y="528" width="292" height="60" rx="8" fill="#dafbe1" stroke="#1a7f37"/>
+  <text x="902" y="552" font-size="14.5" font-weight="700" fill="#04410f">ota_1 · 3MB</text>
+  <text x="902" y="572" font-size="11.5" fill="#57606a">运行槽 B（上一个 app）</text>
+
+  <line x1="358" y1="490" x2="468" y2="490" stroke="#0969da" stroke-width="2" marker-end="url(#p1)"/>
+  <text x="413" y="482" font-size="11" text-anchor="middle" fill="#0969da">扫描</text>
+  <line x1="768" y1="490" x2="878" y2="490" stroke="#0969da" stroke-width="2" marker-end="url(#p1)"/>
+  <text x="823" y="482" font-size="11" text-anchor="middle" fill="#0969da">写槽</text>
+  <path d="M1030 592 L1030 612 L260 612 L260 592" fill="none" stroke="#cf222e" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#p2)"/>
+  <text x="645" y="632" font-size="11.5" text-anchor="middle" fill="#cf222e">app 运行时从 storage 读字库/表情；回 selector 靠 boot_switch 擦 otadata</text>
+
+  <rect x="64" y="652" width="1112" height="52" rx="8" fill="#f6f8fa" stroke="#d8dee4"/>
+  <text x="82" y="678" font-size="13.5" fill="#1f2328" font-weight="600">bootloader 只看 otadata</text>
+  <text x="300" y="678" font-size="13" fill="#57606a">seq 奇 → ota_0 ｜ seq 偶 → ota_1 ｜ 空或 CRC 无效 → factory(selector) ｜ 它不经过 factory，所以"回选择器"必须写在 app 里</text>
+
+  <!-- ============ section 2: device shots ============ -->
+  <rect x="64" y="742" width="7" height="22" fill="#1a7f37"/>
+  <text x="84" y="761" font-size="21" font-weight="700" fill="#0d1117">设备实拍（屏幕上都是固件真实渲染的帧）</text>
+  <text x="84" y="784" font-size="13" fill="#57606a">截图由 screen_dump 从串口吐出、shot.py 解码，再合成到设备外观照上。</text>
+
+  <g>
+    <rect x="64" y="804" width="352" height="336" rx="10" fill="#ffffff" stroke="#d8dee4"/>
+    <image xlink:href="../apps/watch/screenshot-device.jpg" href="../apps/watch/screenshot-device.jpg" x="84" y="818" width="312" height="312"/>
+    <text x="240" y="1150" font-size="15" font-weight="700" text-anchor="middle" fill="#0d1117">watch</text>
+    <text x="240" y="1170" font-size="12" text-anchor="middle" fill="#57606a">三页滑动：表盘 / 倒计时 / 秒表</text>
+
+    <rect x="444" y="804" width="352" height="336" rx="10" fill="#ffffff" stroke="#d8dee4"/>
+    <image xlink:href="../platform/selector/screenshot-device.jpg" href="../platform/selector/screenshot-device.jpg" x="464" y="818" width="312" height="312"/>
+    <text x="620" y="1150" font-size="15" font-weight="700" text-anchor="middle" fill="#0d1117">selector</text>
+    <text x="620" y="1170" font-size="12" text-anchor="middle" fill="#57606a">镜像库磁贴 + 状态栏 + 设置</text>
+
+    <rect x="824" y="804" width="352" height="336" rx="10" fill="#ffffff" stroke="#d8dee4"/>
+    <image xlink:href="../apps/gmeter/screenshot-device.jpg" href="../apps/gmeter/screenshot-device.jpg" x="844" y="818" width="312" height="312"/>
+    <text x="1000" y="1150" font-size="15" font-weight="700" text-anchor="middle" fill="#0d1117">gmeter</text>
+    <text x="1000" y="1170" font-size="12" text-anchor="middle" fill="#57606a">200Hz IMU · 地平仪 / 气泡双页</text>
+  </g>
+
+  <!-- ============ section 3: structure ============ -->
+  <rect x="64" y="1212" width="7" height="22" fill="#bc4c00"/>
+  <text x="84" y="1231" font-size="21" font-weight="700" fill="#0d1117">app 层结构 &amp; 设计取舍</text>
+
+  <rect x="64" y="1252" width="540" height="200" rx="10" fill="#f6f8fa" stroke="#d8dee4"/>
+  <text x="84" y="1278" font-size="15" font-weight="700" fill="#1f2328">一个 app 就是一个 IDF 工程</text>
+  <g font-family="ui-monospace, Consolas, monospace" font-size="12.5" fill="#24292f">
+    <text x="84" y="1302">apps/&lt;id&gt;/</text>
+    <text x="84" y="1322">├── CMakeLists.txt     project(&lt;id&gt; VERSION x.y.z)</text>
+    <text x="84" y="1342">├── app.json           id / version / 板级能力</text>
+    <text x="84" y="1362">├── partitions.csv     与 fleet.csv 逐字节一致</text>
+    <text x="84" y="1382">├── sdkconfig.defaults 只开自己需要的组件</text>
+    <text x="84" y="1402">└── main/main.c        boot_switch_init → UI → mark_ok</text>
+  </g>
+  <text x="84" y="1432" font-size="12" fill="#57606a">aictl check 校验三者自洽（目录名 / project() / 分区表 sha256），失败退出码 1。</text>
+
+  <rect x="624" y="1252" width="552" height="200" rx="10" fill="#fff1e5" stroke="#e5a273"/>
+  <text x="644" y="1278" font-size="15" font-weight="700" fill="#953800">为什么不套 Brookesia 应用容器</text>
+  <g font-size="12.5" fill="#6e3b00">
+    <text x="644" y="1302">· 整包 8.5MB，塞不进 2MB 的 factory，也塞不进 3MB 槽</text>
+    <text x="644" y="1326">· 声明式 binding 异步 flush，多 2~10ms，仪表抖动变大</text>
+    <text x="644" y="1350">· 声明式 arc 没有起止角，做不出双极性弧</text>
+    <text x="644" y="1374">· 平滑系数与 33ms 时基耦合，实时类 app 要独占时基</text>
+  </g>
+  <text x="644" y="1404" font-size="12.5" font-weight="600" fill="#953800">结论：实时 app 保持原生，用"换固件"而不是"换页面"</text>
+  <text x="644" y="1428" font-size="12" fill="#8c5a25">代价是切 app 要重启 2~3 秒；换到的是独立 sdkconfig、故障隔离、发版只拷一个文件。</text>
+
+  <!-- ============ section 4: pipeline ============ -->
+  <rect x="64" y="1478" width="7" height="22" fill="#8250df"/>
+  <text x="84" y="1497" font-size="21" font-weight="700" fill="#0d1117">从源码到设备：一条命令一步</text>
+
+  <g>
+    <rect x="64" y="1516" width="204" height="72" rx="8" fill="#ffffff" stroke="#8250df"/>
+    <text x="76" y="1540" font-size="13" font-weight="700" fill="#3a1d6e">1 · 建工程</text>
+    <text x="76" y="1560" font-size="12" font-family="ui-monospace, Consolas, monospace" fill="#57606a">aictl new my-app</text>
+    <text x="76" y="1578" font-size="11" fill="#8c959f">从 hello-app 生成</text>
+
+    <rect x="290" y="1516" width="204" height="72" rx="8" fill="#ffffff" stroke="#8250df"/>
+    <text x="302" y="1540" font-size="13" font-weight="700" fill="#3a1d6e">2 · 校验</text>
+    <text x="302" y="1560" font-size="12" font-family="ui-monospace, Consolas, monospace" fill="#57606a">aictl check</text>
+    <text x="302" y="1578" font-size="11" fill="#8c959f">契约 + 分区表 sha256</text>
+
+    <rect x="516" y="1516" width="204" height="72" rx="8" fill="#ffffff" stroke="#8250df"/>
+    <text x="528" y="1540" font-size="13" font-weight="700" fill="#3a1d6e">3 · 编译</text>
+    <text x="528" y="1560" font-size="12" font-family="ui-monospace, Consolas, monospace" fill="#57606a">aictl build all</text>
+    <text x="528" y="1578" font-size="11" fill="#8c959f">build/&lt;board&gt;/&lt;id&gt;.bin</text>
+
+    <rect x="742" y="1516" width="204" height="72" rx="8" fill="#ffffff" stroke="#8250df"/>
+    <text x="754" y="1540" font-size="13" font-weight="700" fill="#3a1d6e">4 · 打包进库</text>
+    <text x="754" y="1560" font-size="12" font-family="ui-monospace, Consolas, monospace" fill="#57606a">aictl pack --flash</text>
+    <text x="754" y="1578" font-size="11" fill="#8c959f">21MB SPIFFS，约 80s</text>
+
+    <rect x="968" y="1516" width="208" height="72" rx="8" fill="#dafbe1" stroke="#1a7f37"/>
+    <text x="980" y="1540" font-size="13" font-weight="700" fill="#04410f">5 · 设备上点磁贴</text>
+    <text x="980" y="1560" font-size="12" fill="#04410f">写槽 + 切 otadata + 重启</text>
+    <text x="980" y="1578" font-size="11" fill="#57606a">命中 A/B 时 &lt; 1 秒</text>
+  </g>
+  <g stroke="#8250df" stroke-width="1.8" marker-end="url(#p1)">
+    <line x1="268" y1="1552" x2="284" y2="1552"/>
+    <line x1="494" y1="1552" x2="510" y2="1552"/>
+    <line x1="720" y1="1552" x2="736" y2="1552"/>
+    <line x1="946" y1="1552" x2="962" y2="1552"/>
+  </g>
+
+  <!-- ============ footer ============ -->
+  <rect x="0" y="1626" width="1240" height="128" fill="#0d1117"/>
+  <text x="64" y="1668" font-size="15" font-weight="600" fill="#ffffff">esp32-fleet</text>
+  <text x="64" y="1694" font-size="12.5" fill="#8b949e">Waveshare ESP32-S3-Touch-AMOLED-1.75C（CO5300 / CST9217 / ES8311+ES7210 / AXP2101 / QMI8658）</text>
+  <text x="64" y="1718" font-size="12.5" fill="#8b949e">selector 1.3MB · 镜像库 21MB · A/B 3MB 槽 · 共享组件 15 个 · MIT License</text>
+  <text x="1176" y="1668" font-size="13" text-anchor="end" fill="#58a6ff">github.com/kevinjs/esp32-fleet</text>
+  <text x="1176" y="1694" font-size="12.5" text-anchor="end" fill="#8b949e">每个 app 一张截图、一段 README、一条 aictl 命令</text>
+  <text x="1176" y="1718" font-size="12.5" text-anchor="end" fill="#8b949e">2026-12 · 开源基线版本</text>
+  <rect x="0" y="1626" width="1240" height="5" fill="#0969da"/>
+</svg>

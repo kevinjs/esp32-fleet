@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 540" width="1000" height="540" font-family="-apple-system, 'Segoe UI', 'Noto Sans CJK SC', sans-serif">
+  <rect width="1000" height="540" fill="#ffffff"/>
+  <text x="35" y="32" font-size="19" font-weight="600" fill="#1f2328">分层结构：一个 app 是一份独立固件，组件是共享源码</text>
+  <text x="35" y="54" font-size="12.5" fill="#57606a">app 之间不共享代码，只共享"源码级的组件"和"数据级的镜像库"；没有任何运行时容器。</text>
+
+  <!-- app layer -->
+  <text x="35" y="88" font-size="12" font-weight="600" fill="#57606a">应用层（每个都是独立 ESP-IDF 工程 → 独立 .bin）</text>
+  <g font-size="12" text-anchor="middle">
+    <rect x="35" y="98" width="145" height="52" rx="6" fill="#dafbe1" stroke="#1a7f37"/><text x="107" y="121" fill="#04410f" font-weight="600">dash</text><text x="107" y="139" font-size="10.5" fill="#57606a">车载仪表</text>
+    <rect x="190" y="98" width="145" height="52" rx="6" fill="#dafbe1" stroke="#1a7f37"/><text x="262" y="121" fill="#04410f" font-weight="600">gmeter</text><text x="262" y="139" font-size="10.5" fill="#57606a">骑行加速度</text>
+    <rect x="345" y="98" width="145" height="52" rx="6" fill="#dafbe1" stroke="#1a7f37"/><text x="417" y="121" fill="#04410f" font-weight="600">watch</text><text x="417" y="139" font-size="10.5" fill="#57606a">怀表/秒表</text>
+    <rect x="500" y="98" width="145" height="52" rx="6" fill="#dafbe1" stroke="#1a7f37"/><text x="572" y="121" fill="#04410f" font-weight="600">game</text><text x="572" y="139" font-size="10.5" fill="#57606a">音乐+弹球</text>
+    <rect x="655" y="98" width="145" height="52" rx="6" fill="#dafbe1" stroke="#1a7f37"/><text x="727" y="121" fill="#04410f" font-weight="600">plane</text><text x="727" y="139" font-size="10.5" fill="#57606a">体感避障</text>
+    <rect x="810" y="98" width="155" height="52" rx="6" fill="#dafbe1" stroke="#1a7f37"/><text x="887" y="121" fill="#04410f" font-weight="600">xiaozhi</text><text x="887" y="139" font-size="10.5" fill="#57606a">语音助手</text>
+  </g>
+
+  <!-- contract bar -->
+  <rect x="35" y="162" width="930" height="30" rx="4" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="47" y="182" font-size="11.5" fill="#57606a">统一契约：app.json（id / version / 需要的能力）· partitions.csv 与 fleet.csv 逐字节一致 · 必须调 boot_switch_init() 与 mark_boot_ok() · 由 aictl check 校验</text>
+
+  <!-- platform layer -->
+  <text x="35" y="222" font-size="12" font-weight="600" fill="#57606a">平台层（常驻 factory）</text>
+  <rect x="35" y="232" width="700" height="62" rx="6" fill="#ddf4ff" stroke="#0969da"/>
+  <text x="50" y="254" font-size="12.5" font-weight="600" fill="#0a3069">selector · 启动选择器（2MB，永不被覆盖）</text>
+  <text x="50" y="272" font-size="11.5" fill="#0a3069">磁贴网格 · 状态栏（Wi-Fi/时间/电量）· 设置（Wi-Fi/音量/亮度/存储）· 镜像扫描与安装 · 安装进度浮层</text>
+  <text x="50" y="287" font-size="11" fill="#57606a">image_store.c 扫描 storage → selector_ui.c 建界面 → image_install.c 写槽</text>
+
+  <rect x="745" y="232" width="220" height="62" rx="6" fill="#fff1e5" stroke="#bc4c00"/>
+  <text x="855" y="252" font-size="12.5" font-weight="600" text-anchor="middle" fill="#953800">boot_switch</text>
+  <text x="855" y="270" font-size="11" text-anchor="middle" fill="#953800">启动计数 / 失败回退 / BOOT 长按</text>
+  <text x="855" y="285" font-size="11" text-anchor="middle" fill="#57606a">链接进每一个 app，不是库</text>
+
+  <!-- shared components -->
+  <text x="35" y="322" font-size="12" font-weight="600" fill="#57606a">共享组件层（源码，编进各自的固件；不是运行时插件）</text>
+  <g font-size="10.5" font-family="ui-monospace, 'Cascadia Code', Consolas, monospace">
+    <rect x="35" y="332" width="112" height="30" rx="4" fill="#ffffff" stroke="#afb8c1"/><text x="91" y="351" text-anchor="middle" fill="#1f2328">cjk_font</text>
+    <rect x="153" y="332" width="96" height="30" rx="4" fill="#ffffff" stroke="#afb8c1"/><text x="201" y="351" text-anchor="middle" fill="#1f2328">ui_bg</text>
+    <rect x="255" y="332" width="120" height="30" rx="4" fill="#ffffff" stroke="#afb8c1"/><text x="315" y="351" text-anchor="middle" fill="#1f2328">tap_gesture</text>
+    <rect x="381" y="332" width="128" height="30" rx="4" fill="#ffffff" stroke="#afb8c1"/><text x="445" y="351" text-anchor="middle" fill="#1f2328">wifi_config</text>
+    <rect x="515" y="332" width="136" height="30" rx="4" fill="#ffffff" stroke="#afb8c1"/><text x="583" y="351" text-anchor="middle" fill="#1f2328">app_settings</text>
+    <rect x="657" y="332" width="120" height="30" rx="4" fill="#ffffff" stroke="#afb8c1"/><text x="717" y="351" text-anchor="middle" fill="#1f2328">ui_scroll_fx</text>
+    <rect x="783" y="332" width="182" height="30" rx="4" fill="#ffffff" stroke="#afb8c1"/><text x="874" y="351" text-anchor="middle" fill="#1f2328">screen_dump（调试）</text>
+    <rect x="35" y="368" width="136" height="30" rx="4" fill="#ffffff" stroke="#afb8c1"/><text x="103" y="387" text-anchor="middle" fill="#1f2328">audio_player</text>
+    <rect x="177" y="368" width="112" height="30" rx="4" fill="#ffffff" stroke="#afb8c1"/><text x="233" y="387" text-anchor="middle" fill="#1f2328">music_ui</text>
+    <rect x="295" y="368" width="120" height="30" rx="4" fill="#ffffff" stroke="#afb8c1"/><text x="355" y="387" text-anchor="middle" fill="#1f2328">face_avatar</text>
+    <rect x="421" y="368" width="128" height="30" rx="4" fill="#ffffff" stroke="#afb8c1"/><text x="485" y="387" text-anchor="middle" fill="#1f2328">remote_image</text>
+    <rect x="555" y="368" width="120" height="30" rx="4" fill="#ffffff" stroke="#afb8c1"/><text x="615" y="387" text-anchor="middle" fill="#1f2328">loading_ring</text>
+    <rect x="681" y="368" width="136" height="30" rx="4" fill="#ffffff" stroke="#afb8c1"/><text x="749" y="387" text-anchor="middle" fill="#1f2328">volume_overlay</text>
+    <rect x="823" y="368" width="142" height="30" rx="4" fill="#ffffff" stroke="#afb8c1"/><text x="894" y="387" text-anchor="middle" fill="#1f2328">dlna_renderer</text>
+  </g>
+
+  <!-- bsp -->
+  <rect x="35" y="414" width="930" height="44" rx="6" fill="#eaeef2" stroke="#afb8c1"/>
+  <text x="50" y="434" font-size="12" font-weight="600" fill="#1f2328">板级支持与框架</text>
+  <text x="50" y="450" font-size="11.5" fill="#57606a">waveshare/esp32_s3_touch_amoled_1_75c（CO5300 QSPI / CST9217 触摸 / ES8311+ES7210 音频 / AXP2101 电源 / QMI8658 IMU）· ESP-IDF v6.1 · LVGL 9</text>
+
+  <!-- data layer -->
+  <rect x="35" y="468" width="930" height="56" rx="6" fill="#fff8c5" stroke="#9a6700"/>
+  <text x="50" y="488" font-size="12" font-weight="600" fill="#4d2d00">数据层：storage 镜像库（21MB SPIFFS，唯一跨 app 共享的东西）</text>
+  <text x="50" y="506" font-size="11.5" fill="#7d4e00">app-&lt;id&gt;-&lt;ver&gt;.bin（app 镜像）· icon-&lt;id&gt;.bin（磁贴图标）· font-cjk.ttf（共享中文字库）· face-*.bin（表情）· music-*.wav（可选音频）· manifest.json</text>
+  <text x="50" y="520" font-size="11" fill="#8c6c28">app 与 selector 都从这里读字库/图标/表情：同一份字库只存一次，不用每个固件各带 2MB</text>
+</svg>
