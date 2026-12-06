@@ -14,4 +14,5 @@ set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../../components")
 set(EXCLUDE_COMPONENTS audio_player music_ui volume_overlay)
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
-project(selector)
+# selector 的版本取 1.0.0，和 ota 槽里的 app 版本号分开看（selector 现在跑在 factory）
+project(selector VERSION 1.0.0)

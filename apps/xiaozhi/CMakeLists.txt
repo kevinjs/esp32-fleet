@@ -12,4 +12,5 @@ set(EXTRA_COMPONENT_DIRS "${CMAKE_CURRENT_LIST_DIR}/../../components")
 set(EXCLUDE_COMPONENTS audio_player music_ui volume_overlay)
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
-project(xiaozhi)
+# VERSION 必须和 app.json 的 version 一致：selector 显示的就是 esp_app_desc 里的版本
+project(xiaozhi VERSION 0.1.8)

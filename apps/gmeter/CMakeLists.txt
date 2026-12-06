@@ -15,4 +15,5 @@ set(EXTRA_COMPONENT_DIRS
 )
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
-project(gmeter)
+# VERSION 必须和 app.json 的 version 一致：selector 显示的就是 esp_app_desc 里的版本
+project(gmeter VERSION 1.0.0)
