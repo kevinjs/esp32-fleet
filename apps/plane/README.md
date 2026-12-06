@@ -5,7 +5,7 @@
 
 - 目标硬件：Waveshare ESP32-S3-Touch-AMOLED-1.75C
 - 镜像 id：`plane`，版本 `0.1.0`
-- 设计文档：[`docs/plane-game-design.md`](../docs/zh/plane-game-design.md)
+- 设计文档：[`docs/zh/plane-game-design.md`](../../docs/zh/plane-game-design.md)
 
 <img src="screenshot.png" width="320">
 
@@ -41,17 +41,18 @@ plane/
 
 ## 构建与发布
 
+命令都在**仓库根目录**执行：
+
 ```powershell
-cd esp32_apps\plane
+cd apps\plane
 idf.py build
 ```
 
 **不要 `idf.py flash`**（会覆盖 0x20000 的 selector）。发布走镜像库：
 
 ```powershell
-copy build\plane.bin ..\assets\app-plane-0.1.0.bin
-cd ..
-.\tools\pack_storage.ps1 -Flash -Port COM3
+copy build\plane.bin ..\..\assets\app-plane-0.1.0.bin
+..\..\tools\pack_storage.ps1 -Flash -Port COM3
 ```
 
 图标流水线：`assets/_source/icon-plane.png`（1254² 原图）
@@ -77,4 +78,4 @@ cd ..
 1. 脏区只用**整页宽 × 纵向窄带**，绝不用贴着实体的小矩形；判重要带上横向位置，否则纯横向平移会被判成"没变"而不重绘。
 2. 改任何文本（分数、倒计时、提示）都要走 `label_set_str()`：**先按整页宽标带，再改文本**。顺序反了窄框会独立成一次窄窗口写入，数字就会被写成半新半旧的"扯动"样子。
 
-细节与踩坑过程见 [设计文档 6.2 节](../docs/zh/plane-game-design.md)。
+细节与踩坑过程见 [设计文档 6.2 节](../../docs/zh/plane-game-design.md)。

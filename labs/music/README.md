@@ -10,13 +10,13 @@
 QQ 音乐/网易云的 DLNA 投屏接收端（MP3/FLAC，含 24 bit SQ），播放时屏幕中央一圈
 48 根针跟着频谱跳动、屏幕边缘是圆弧进度条。
 
-当前发布版：**0.1.0**（`storage_src/app-music-0.1.0.bin`，1,870,048 B，
+当前发布版：**0.1.0**（`assets/app-music-0.1.0.bin`，1,870,048 B，
 sha256 前缀 `36364e6cac6f`）。版本号只体现在镜像库文件名里，代码里没有版本宏。
 手机上投屏列表里的设备名是 **「乐乐酱的吧唧」**（`MUSIC_DLNA_NAME`）。
 投屏时会把 DIDL 里的 `albumArtURI` 抓下来当专辑封面（见下方「界面」）。
 
 > 开发过程（问题定位、取样点为什么搬到 I2S、振幅映射怎么调）记录在
-> [`../docs/music-app-development.md`](../docs/music-app-development.md)。
+> [`docs/zh/music-app-development.md`](../../docs/zh/music-app-development.md)。
 
 ## 结构
 
@@ -83,26 +83,28 @@ read 与 decode 分两个任务，是因为 SQ 曲目读 8 KB 要 20~30 ms、解
 
 ## 素材
 
-音频是**数据**，不进 app 镜像（见 `storage_src/README.md` 的容量规划）。
+音频是**数据**，不进 app 镜像（见 `assets/README.md` 的容量规划）。
 
 **默认不带本地曲目**：镜库里没有 `music-*.wav` 时，进 app 就是「未投屏」待机态
 （曲目行显示设备名「乐乐酱的吧唧」，下面一行提示在手机上选择本机投屏）。
 
-需要本地试音曲时才生成（脚本会写两个文件到 `../storage_src/`）：
+需要本地试音曲时才生成（脚本会写两个文件到 `assets/`）：
 
 ```powershell
-cd d:\code\esp32_learning\esp32_apps\music
+cd labs\music
 python tools\gen_test_assets.py      # music-test48k.wav + icon-music.png
 ```
 
 放到本地歌：命名成 `music-<名字>.wav`（48 kHz / 16 bit / 单声道，文件名 ≤31 字符）
-丢进 `storage_src/`，重跑 `..\tools\pack_storage.ps1 -Flash` 即可，**不用重编 app**。
+丢进 `assets/`，重跑 `..\..\tools\pack_storage.ps1 -Flash` 即可，**不用重编 app**。
 app 启动时按文件名排序取第一首，播放中在曲目行显示文件名；按播放键才出声。
 
 ## 构建与发布
 
+命令都在**仓库根目录**执行（工程内 `EXTRA_COMPONENT_DIRS` 仍是搬迁前布局，真要构建得先改成 `../../components`）：
+
 ```powershell
-cd d:\code\esp32_learning\esp32_apps\music
+cd labs\music
 . $env:IDF_PATH\export.ps1           # 或已导出的 IDF 终端
 idf.py build                          # 产物 build/music.bin（1,870,048 B）
 
@@ -112,13 +114,13 @@ idf.py build                          # 产物 build/music.bin（1,870,048 B）
 # 重新装进 ota_0，调试镜像就被覆盖了——所以"要看真效果"必须走下面的正式流程。
 
 # 正式流程（进镜像库，selector 列表里出现「音乐」）：
-Copy-Item build\music.bin ..\storage_src\app-music-0.1.0.bin -Force
-..\tools\pack_storage.ps1 -Flash      # 21 MB 镜像库 + 测试 WAV，约 70s
+Copy-Item build\music.bin ..\..\assets\app-music-0.1.0.bin -Force
+..\..\tools\pack_storage.ps1 -Flash   # 21 MB 镜像库 + 测试 WAV，约 70s
 # 从 selector 里点「音乐」启动
 ```
 
 > **不要用 `idf.py flash`**：它固定写 `0x20000`（factory），会覆盖 selector。
-> 恢复：`..\tools\flash_app.ps1 -Bin ..\selector\build\selector.bin -Slot selector`，
+> 恢复：`..\..\tools\flash_app.ps1 -Bin ..\..\platform\selector\build\selector.bin -Slot selector`，
 > 再擦 otadata 让 bootloader 回落 factory。
 
 > **组件本地改动（升级组件要重做）**：
@@ -220,7 +222,7 @@ DMA 最大连续块 139 KB，离刷屏需要的 46 KB 有充足余量。
   去掉界面侧 `sqrtf`——解决"所有针都贴着上限"
 - 几何：针根半径 48 → 58（与播放键留 18 px 空隙），静止长度 8 → 5，满幅 64 → 74
 - 小字改回 CJK 子集字体，消除「口口」
-- 发布件 `storage_src/app-music-0.1.0.bin`（sha256 `c5678e6b3dd2…`）
+- 发布件 `assets/app-music-0.1.0.bin`（sha256 `c5678e6b3dd2…`）
 
 **2026-11-21（0.1.0 投屏 + 律动）**
 - DLNA 投屏：接 `components/dlna_renderer`，手机推 MP3/FLAC（含 24 bit SQ）直接出声，

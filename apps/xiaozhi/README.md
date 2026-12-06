@@ -38,8 +38,10 @@ idf.py menuconfig
 
 ## 构建与烧录
 
+命令都在**仓库根目录**执行：
+
 ```powershell
-cd d:\code\esp32_learning\esp32_apps\xiaozhi
+cd apps\xiaozhi
 . $env:IDF_PATH\export.ps1        # 或已导出的 IDF 终端
 idf.py build
 
@@ -49,13 +51,13 @@ idf.py build
 
 # 正式流程（进镜像库，selector 列表里出现 xiaozhi）：
 # 1) 先把镜像写进 ota_0 上机验证
-..\tools\flash_app.ps1 -Bin build\xiaozhi.bin -Slot 0
+..\..\tools\flash_app.ps1 -Bin build\xiaozhi.bin -Slot 0
 # 2) 确认没问题再发布：旧版本挪进 _archive（同 id 只能留一份）
-New-Item -ItemType Directory ..\assets\_archive -Force | Out-Null
-Move-Item ..\assets\app-xiaozhi-<旧版本>.bin ..\assets\_archive\ -Force
-Copy-Item build\xiaozhi.bin ..\assets\app-xiaozhi-0.1.8.bin -Force
+New-Item -ItemType Directory ..\..\assets\_archive -Force | Out-Null
+Move-Item ..\..\assets\app-xiaozhi-<旧版本>.bin ..\..\assets\_archive\ -Force
+Copy-Item build\xiaozhi.bin ..\..\assets\app-xiaozhi-0.1.8.bin -Force
 # 3) 重写 21MB 镜像库（约 70s，只动 storage 分区）
-..\tools\pack_storage.ps1 -Flash
+..\..\tools\pack_storage.ps1 -Flash
 ```
 
 打包日志里会打印每个 app 的 size 和 sha256 前 12 位，和 `assets/README.md`
@@ -66,7 +68,7 @@ Copy-Item build\xiaozhi.bin ..\assets\app-xiaozhi-0.1.8.bin -Force
 > 而且旧 app 跑在 factory 上会被 `boot_switch` 当成 selector（`subtype == factory`），
 > 之后再长按 BOOT 直接被忽略。
 >
-> 恢复：`..\tools\flash_app.ps1 -Bin ..\..\platform\selector\build\selector.bin -Slot selector`，
+> 恢复：`..\..\tools\flash_app.ps1 -Bin ..\..\platform\selector\build\selector.bin -Slot selector`，
 > 然后擦掉 otadata 让它回落 factory：
 > `python -m esptool --chip esp32s3 -p COM3 erase-region 0x10000 0x2000`
 
@@ -110,7 +112,7 @@ Copy-Item build\xiaozhi.bin ..\assets\app-xiaozhi-0.1.8.bin -Force
 
 界面中部是一张**会动的卡通脸**，素材是全设备共用的表情包，放在 `storage` 分区
 （`face-*.bin`，192×192 ARGB8888），由共享组件 `components/face_avatar` 读进 PSRAM。
-素材规格与打包流程见 [`../assets/faces/README.md`](../assets/faces/README.md)。
+素材规格与打包流程见 [`assets/faces/README.md`](../../assets/faces/README.md)。
 
 | 会话状态 | 表情 | 动效 |
 | --- | --- | --- |
@@ -192,7 +194,7 @@ SPI2 DMA 访问不了 PSRAM。内部 RAM 一旦被别的模块吃光，表现是
 | 环节 | 说明 |
 | --- | --- |
 | 字库文件 | `storage:/font-cjk.ttf`（GB2312 全集子集，2.0 MB，7542 字） |
-| 生成 | `python scripts/gen_cjk_font.py`（系统黑体 + fontTools 裁剪，直接输出到 `../assets/`） |
+| 生成 | `python scripts/gen_cjk_font.py`（系统黑体 + fontTools 裁剪，直接输出到 `../../assets/`） |
 | 打包 | `tools/pack_storage.ps1` 把 `assets/font-*.ttf` 打进 storage 分区 |
 | 运行 | `cjk_font_or(18, ...)` / `cjk_font_or(26, ...)`，见 `xz_ui.c: fonts_init()` |
 | 兜底 | storage 字库缺失 → 内置 1195 字位图字库 → Montserrat |
@@ -214,9 +216,8 @@ selector 与所有 app 共用同一份字库（selector 的 factory 分区只有
 ## 调试
 
 ```powershell
-# 抓串口（UTF-8，中文不会变 ?）
-powershell -File d:\code\esp32_learning\tmp\serial_mon.ps1 -Port COM3 -Seconds 180 `
-           -Out d:\code\esp32_learning\tmp\xz_serial.log
+# 抓串口（UTF-8，中文不会变 ?），在仓库根目录执行；默认落盘到 logs\
+tools\capture_log.ps1 -Port COM3 -Seconds 180
 ```
 
 固件里的诊断日志：

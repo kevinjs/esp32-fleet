@@ -15,7 +15,7 @@ Everything below runs on one ESP32-S3 round display (Waveshare ESP32-S3-Touch-AM
 
 Switching apps needs no recompile, no PC, and no `idf.py flash`.
 
-中文文档：[`../README.md`](../README.md) · Design deep dives are currently Chinese-only: [`../zh/`](../zh/)
+中文文档：[`README.md`](../../README.md) · Design deep dives are currently Chinese-only: [`../zh/`](../zh/)
 
 ## Hardware
 

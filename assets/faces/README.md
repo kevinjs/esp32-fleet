@@ -45,10 +45,11 @@ face-<name>.bin  =  12 字节 lv_image_header + 192×192 ARGB8888
 
 ## 打包与验证
 
+在**仓库根目录**执行：
+
 ```powershell
-cd d:\code\esp32_learning\esp32_apps
-.\tools\pack_storage.ps1                 # 只生成 build\storage.bin
-.\tools\pack_storage.ps1 -Flash -Port COM3   # 直接写 0xA20000
+tools\pack_storage.ps1                       # 只生成 build\storage.bin
+tools\pack_storage.ps1 -Flash -Port COM3     # 直接写 0x820000（storage 分区）
 ```
 
 脚本日志会打印每张的表情尺寸和 sha256；`manifest.json` 里的 `faces` 数组记录
@@ -80,5 +81,5 @@ if (face_avatar_init() == ESP_OK) {              // 缺 face-idle.bin 会返回 
 低于刷屏所需）。`LV_OPA` 在目标缓冲上逐像素混合，不额外占内存。
 
 这套素材同时用于 selector 的磁贴图标：`face-idle.png` 经
-`tools/make_app_icon.ps1 -NoCard` 生成 `storage_src/icon-xiaozhi@125.png`
+`tools/make_app_icon.ps1 -NoCard` 生成 `assets/icon-xiaozhi@132.png`
 （圆角裁切、无卡片底），所以应用列表里看到的也是同一个形象。

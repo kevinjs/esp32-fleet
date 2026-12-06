@@ -17,19 +17,21 @@
 
 ## 构建与发布
 
+命令都在**仓库根目录**执行（先导出 IDF 环境）：
+
 ```powershell
-cd d:\code\esp32_learning\esp32_apps\watch
+cd apps\watch
 idf.py build
 # 产物：build\watch.bin（约 1.4 MB，ota_0 的 3MB 槽完全够用）
 ```
 
 **禁止 `idf.py flash`**：它固定写 `0x20000`（factory = selector），会覆盖启动选择器。
-正确发布流程见 [`../docs/zh/multi-app-image-management.md`](../docs/zh/multi-app-image-management.md)：
+正确发布流程见 [`docs/zh/multi-app-image-management.md`](../../docs/zh/multi-app-image-management.md)：
 
 ```powershell
-copy build\watch.bin ..\assets\app-watch-0.1.0.bin   # 一个 id 只能留一份 .bin
-..\tools\pack_storage.ps1 -Flash                           # 重写 21MB 镜像库
-# 再从 selector 里选 watch 启动；需要恢复 selector 时用 tools\flash_app.ps1 -Bin xx.bin -Slot selector
+copy build\watch.bin ..\..\assets\app-watch-0.1.0.bin   # 一个 id 只能留一份 .bin
+..\..\tools\pack_storage.ps1 -Flash                     # 重写 21MB 镜像库
+# 再从 selector 里选 watch 启动；需要恢复 selector 时用 ..\..\tools\flash_app.ps1 -Bin xx.bin -Slot selector
 ```
 
 ## 交互

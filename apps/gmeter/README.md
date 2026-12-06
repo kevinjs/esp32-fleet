@@ -23,16 +23,18 @@
 
 ## 构建
 
+命令都在**仓库根目录**执行：
+
 ```powershell
-cd d:\code\esp32_learning\esp32_apps\gmeter
+cd apps\gmeter
 idf.py set-target esp32s3
 idf.py build
 
 # selector 落地前：写到 factory 槽（otadata 为空时 bootloader 就启动 factory）
-..\tools\flash_app.ps1 -Bin build\gmeter.bin -Slot selector -Port COMx
+..\..\tools\flash_app.ps1 -Bin build\gmeter.bin -Slot selector -Port COMx
 
 # selector 落地后：改写到运行槽 ota_0，由 selector 选择启动
-# ..\tools\flash_app.ps1 -Bin build\gmeter.bin -Slot 0 -Port COMx
+# ..\..\tools\flash_app.ps1 -Bin build\gmeter.bin -Slot 0 -Port COMx
 
 idf.py -p COMx monitor
 ```
@@ -90,12 +92,14 @@ idf.py -p COMx monitor
 
 ## 采集工具
 
+在**仓库根目录**执行，串口日志按原样落盘（默认 `logs\<时间戳>.log`）：
+
 ```powershell
-cd tools
-.\capture.ps1 -Port COM3 -Seconds 15
+tools\capture_log.ps1 -Port COM3 -Seconds 15
 ```
 
-3 秒倒计时后开始采集，屏幕上打印各轴 min/max/avg、活动样本数与峰值时刻，原始数据存成 `capture_<时间戳>.csv`（可直接用 Excel 或串口绘图工具查看）。
+日志里 `#` 行是 1Hz 的姿态摘要，数据行是 50Hz 的 CSV（`t_ms,ax,ay,az,|a|,gx,gy,gz`），
+把数据行抽出来就能用 Excel 或串口绘图工具看曲线。
 
 ## 验证四组动作
 

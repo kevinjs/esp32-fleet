@@ -9,9 +9,9 @@
 
 ## 注意
 
-`music` 里的相对路径（`..\storage_src\`、`..\components\`、`..\partitions\`）是**搬迁前的布局**，
-直接跑会找不到目录。要用的话先按 `apps/<id>/` 的结构重排（参考 `examples/hello-app`），
-再补 `app.json` 让它进入发布矩阵。
+`music` 是按**搬迁前的布局**写的：工程里 `EXTRA_COMPONENT_DIRS` 仍指向 `../components`，
+所以直接 `idf.py build` 会找不到组件；素材目录的旧名 `storage_src/` 现在叫 `assets/`。
+要用的话先按 `apps/<id>/` 的结构重排（参考 `examples/hello-app`），再补 `app.json` 让它进入发布矩阵。
 
 保留它的唯一理由是里面的实现细节（DLNA 投屏链路、圆周律动、音画同步）还有参考价值，
 这部分已经整理进 [`../docs/zh/music-app-development.md`](../docs/zh/music-app-development.md)。

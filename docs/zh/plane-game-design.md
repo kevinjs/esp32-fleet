@@ -353,9 +353,9 @@ plane/
 按 `docs/zh/multi-app-image-management.md` 的流程，不要 `idf.py flash`：
 
 ```powershell
-cd plane; idf.py build
-copy build\plane.bin ..\assets\app-plane-0.1.0.bin
-cd ..; .\tools\pack_storage.ps1 -Flash -Port COM3      # 重写 21MB 镜像库
+cd apps\plane; idf.py build
+copy build\plane.bin ..\..\assets\app-plane-0.1.0.bin
+..\..\tools\pack_storage.ps1 -Flash -Port COM3     # 重写 21MB 镜像库
 ```
 
 图标（与其它 app 同一条流水线）：

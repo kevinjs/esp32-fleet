@@ -124,11 +124,13 @@ LVGL 的 `LV_EVENT_CLICKED` 只判断按下/抬起是否落在同一对象上，
 
 ## 构建与烧录
 
+命令都在**仓库根目录**执行：
+
 ```powershell
-cd d:\code\esp32_learning\esp32_apps\selector
+cd platform\selector
 idf.py set-target esp32s3
 idf.py build
-..\tools\flash_app.ps1 -Bin build\selector.bin -Slot selector -Port COMx
+..\..\tools\flash_app.ps1 -Bin build\selector.bin -Slot selector -Port COMx
 ```
 
 **不要用 `idf.py flash`**：分区表里有 `factory`，IDF 会把 selector 烧到 `0x20000`（这次恰好正确），但同一命令在 app 工程里会把 app 也烧到 `0x20000`，覆盖 selector。统一走 `tools/flash_app.ps1`。

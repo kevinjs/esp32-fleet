@@ -227,10 +227,10 @@ CMake 里组件名必须写 `esp-dsp`（清单名），写成 `esp_dsp` 直接�
 编译与发布（详细步骤见 `music/README.md`）：
 
 ```powershell
-cd d:\code\esp32_learning\esp32_apps\music
+cd labs\music
 idf.py build
-Copy-Item build\music.bin ..\assets\app-music-0.1.0.bin -Force
-..\tools\pack_storage.ps1 -Flash -Port COM3     # 21 MB 镜像库，约 80 s
+Copy-Item build\music.bin ..\..\assets\app-music-0.1.0.bin -Force
+..\..\tools\pack_storage.ps1 -Flash -Port COM3   # 21 MB 镜像库，约 80 s
 # 重启 → selector → 「音乐」
 ```
 
