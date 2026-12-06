@@ -23,6 +23,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -320,26 +321,43 @@ def token_from_git():
 
 def api(method, path, token, payload=None, data=None, ctype="application/json",
         base="https://api.github.com", timeout=900):
+    """发一个 GitHub API 请求。遇到 5xx / 网络中断重试：代理偶尔会丢 21MB 的大包。"""
     url = path if path.startswith("http") else base + path
     body = data
     if payload is not None:
         body = json.dumps(payload).encode("utf-8")
-    req = urllib.request.Request(url, data=body, method=method)
-    req.add_header("Authorization", "Bearer " + token)
-    req.add_header("Accept", "application/vnd.github+json")
-    req.add_header("User-Agent", "esp32-fleet-release")
-    if body is not None:
-        req.add_header("Content-Type", ctype)
-        req.add_header("Content-Length", str(len(body)))
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            raw = resp.read()
-    except urllib.error.HTTPError as e:
-        detail = e.read().decode("utf-8", "replace")[:400]
-        raise Fail("%s %s -> HTTP %d\n%s" % (method, url, e.code, detail))
-    if not raw:
-        return {}
-    return json.loads(raw.decode("utf-8"))
+
+    last = None
+    for attempt in range(1, 4):
+        req = urllib.request.Request(url, data=body, method=method)
+        req.add_header("Authorization", "Bearer " + token)
+        req.add_header("Accept", "application/vnd.github+json")
+        req.add_header("User-Agent", "esp32-fleet-release")
+        if body is not None:
+            req.add_header("Content-Type", ctype)
+            req.add_header("Content-Length", str(len(body)))
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                raw = resp.read()
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode("utf-8", "replace")[:400]
+            if e.code >= 500 and attempt < 3:
+                print("[release] HTTP %d，%d 秒后重试" % (e.code, attempt * 3))
+                time.sleep(attempt * 3)
+                last = "%s %s -> HTTP %d\n%s" % (method, url, e.code, detail)
+                continue
+            raise Fail("%s %s -> HTTP %d\n%s" % (method, url, e.code, detail))
+        except (urllib.error.URLError, OSError) as e:
+            if attempt < 3:
+                print("[release] 网络错误（%s），%d 秒后重试" % (e, attempt * 3))
+                time.sleep(attempt * 3)
+                last = "%s %s -> %s" % (method, url, e)
+                continue
+            raise Fail("%s %s -> %s" % (method, url, e))
+        if not raw:
+            return {}
+        return json.loads(raw.decode("utf-8"))
+    raise Fail(last or "未知网络错误")
 
 
 def upload(version, token=None, draft=False):
