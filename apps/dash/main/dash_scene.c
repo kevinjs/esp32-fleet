@@ -22,6 +22,7 @@
 #include "dash_scene.h"
 
 #include <math.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -54,19 +55,25 @@
 #define ROAD_HALF_BOT 156.0f   /* u=1 处的车道半宽：比设计稿再放开一点，两条线更分得开 */
 #define ROAD_LB     3.0f       /* 曲率过渡长度（z 单位，z=1 对应 u=1）：越小弯越早发育 */
 #define HX_MAX      170.0f     /* 满舵时消失点（红色高光中心）的横向位移 px */
-#define ROAD_CURVE_TAU 0.28f   /* 转向 -> 曲率的跟随时间常数（s） */
+#define ROAD_CURVE_TAU 0.20f   /* 转向 -> 曲率的跟随时间常数（s） */
 /*
  * 曲率由"横摆角速度"驱动，不再用横向加速度（s_ay）。
  * 理由：转弯在视觉上本来就是航向变化率，而且陀螺对倾斜完全免疫 ——
  * 人自己歪、手抖、路面颠，都不会把路面掰弯；用 s_ay 则会把"身体侧倾"
  * 当成"转弯"（椅子上左转会看到路面往右掰，就是倾斜泄漏）。
  *
- * YAW_FULL 的取法：真实车上，60 km/h 过 0.3 G 的弯约 10 dps，20 km/h 的直角弯
- * 约 40 dps，所以 60 dps 对应"很急的低速弯才打满"。手持/椅子上转身的角速度
- * 是车上转向的 2~3 倍（随手一拧就 30~60 dps），所以台面测试看着仍然偏灵，
- * 那是测试台的量级问题，不要为了台面手感把车上的响应压死。
+ * YAW_FULL 的取法：这个值直接决定"方向盘打多少，路弯多少"。
+ *
+ * 1.0.0 取 60 dps，是按"20 km/h 直角弯约 40 dps"估的纸面上限；实车跑下来这个
+ * 上限太高 —— 90° 路口（实测横摆 20 dps 上下）只走到满舵的 1/3，掉头才勉强
+ * 1/2，观感像路面不肯跟着转。
+ *
+ * 现在按实车重标到 30 dps 满舵：直角弯 2/3~1（跟车速有关），掉头必满；
+ * 60 km/h 的 0.3 G 大弯约 10 dps，仍只走 1/3，高速巡航不会满屏乱甩。
+ * 台面/手持测试会更早打满（转身 30~60 dps），那是测试台的量级问题，
+ * 不要再为了台面手感把这个值调回去 —— 以车上的观感为准。
  */
-#define YAW_FULL    60.0f      /* 横摆角速度到这个值 = 满舵（s_curve 夹到 ±1） */
+#define YAW_FULL    30.0f      /* 横摆角速度到这个值 = 满舵（s_curve 夹到 ±1） */
 #define BLUR_ACCEL  0.70f      /* 纵向加速度到这个值 = 拖影拉满 */
 #define BLUR_DECEL  2.60f      /* 减速方向的分母：-0.65 G 时 blur ≈ -0.25 */
 #define BLUR_TAU    0.12f      /* 拖影跟随时间常数（s） */
@@ -164,10 +171,21 @@
 /*
  * 指示灯阈值（G）：亮 0.04、灭 0.02 —— 迟滞 0.02 加 120ms 保持，
  * 免得路面细碎颠簸让字一直闪。0.04G 以下本来就不是"在给油/在刹车"。
+ *
+ * 但刹车和加速不能对称处理：
+ *   - 刹车是安全反馈，必须即时，所以 BRAKE 仍是 0.04G 立刻亮；
+ *   - 刹停那一下车身会点头再回弹，回弹在纵向加速度计上就是一个 +0.05~0.2G
+ *     的正向尖峰（100~300ms）。按原来的对称阈值，这个尖峰会被画成"在给油"，
+ *     实车表现为"踩停的瞬间 ACCEL 亮了"。
+ * 所以 ACCEL 多加三道闸：阈值高一档、要连续 0.25s、且距上一次制动满 0.6s。
+ * 正常起步的加速能持续 1s 以上，三道闸都不影响它。
  */
 #define LBL_ON      0.040f
 #define LBL_OFF     0.020f
 #define LBL_HOLD_S  0.120f
+#define LBL_ACCEL_ON   0.060f  /* 加速点亮阈值：比刹车高 0.02G，回弹尖峰基本进不来 */
+#define LBL_ACCEL_RUN  0.250f  /* 连续超过阈值这么久才认：真实加速远长于回弹 */
+#define LBL_ACCEL_LOCK 0.600f  /* 制动后这段时间内不认加速：回弹一定紧跟制动 */
 
 #define BAND_MAX    14
 /* 脏区的纵向对齐网格，必须等于 main.c 的 UI_FLUSH_LINES（= draw buffer 高度） */
@@ -292,6 +310,8 @@ static float s_hair_c = 1e9f;           /* 已烤进精灵的 s_curve（1e9 = �
 static lbl_spr_t s_lbl[2][2];           /* [ACCEL/BRAKE][暗/亮] */
 static int s_lbl_on = -1;               /* 当前点亮的那个：-1 无、0 ACCEL、1 BRAKE */
 static float s_lbl_t = 0.0f;            /* 已经亮了多久（s），用于最短保持时间 */
+static float s_acc_run = 0.0f;          /* s_ax 连续超过加速阈值的时长（s） */
+static float s_brake_ago = 10.0f;       /* 距上一次制动多久（s）：初值当作"很久以前" */
 
 static float s_t = 0.0f;
 static float s_dash_ph = 0.0f;   /* 标线相位 [0,1)：1 = 整条虚线走过一个 DASH_P_Z */
@@ -2723,22 +2743,46 @@ void dash_scene_tick(float dt, const dash_imu_frame_t *in)
 
     /*
      * ACCEL / BRAKE 指示灯：和底部上下两个方向的刻度是同一个信号（s_ax），
-     * 只是一个做成灯、一个做成格。亮 0.04G、灭 0.02G（迟滞），并且至少亮满
-     * LBL_HOLD_S 才允许熄 —— 路面细碎颠簸不会让字一直闪。
+     * 只是一个做成灯、一个做成格。
+     *
+     * 两个方向故意不对称（见 LBL_ACCEL_* 那段说明）：
+     *   BRAKE  0.04G 立刻亮、回到 -0.02G 以上才灭；
+     *   ACCEL  0.06G 连续 0.25s、且距上次制动满 0.6s 才亮，0.02G 以下才灭。
+     * 这样"踩停瞬间车身回弹"不会再被误判成在给油，而正常起步/超车的加速
+     * 仍是一踩就有。最短保持 LBL_HOLD_S 只负责防抖，不参与"要不要亮"的判断。
      * 只在状态真的翻转时标脏一次，运行期不占每帧预算。
      */
     {
         s_lbl_t += dt;
-        int want = s_lbl_on;
-        if (s_ax > LBL_ON) {
-            want = 0;
-        } else if (s_ax < -LBL_ON) {
-            want = 1;
-        } else if (s_lbl_on == 0 && s_ax < LBL_OFF) {
-            want = -1;
-        } else if (s_lbl_on == 1 && s_ax > -LBL_OFF) {
-            want = -1;
+
+        /*
+         * 加速的"连续时长"带迟滞：超过 0.06G 才累计，掉到 0.02G 以下才归零，
+         * 中间那档保持不变 —— 已经确认的加速不会因为松一点油门就重新计时。
+         */
+        if (s_ax > LBL_ACCEL_ON) {
+            s_acc_run += dt;
+        } else if (s_ax < LBL_OFF) {
+            s_acc_run = 0.0f;
         }
+        s_brake_ago = (s_ax < -LBL_ON) ? 0.0f : (s_brake_ago + dt);
+
+        const bool accel_ok = (s_acc_run >= LBL_ACCEL_RUN) && (s_brake_ago >= LBL_ACCEL_LOCK);
+
+        int want = s_lbl_on;
+        if (s_ax < -LBL_ON) {
+            want = 1;                       /* 刹车优先且即时 */
+        } else if (s_lbl_on == 1) {
+            if (s_ax > -LBL_OFF) {
+                want = -1;                  /* 松开刹车 */
+            }
+        } else if (s_lbl_on == 0) {
+            if (s_ax < LBL_OFF || !accel_ok) {
+                want = -1;                  /* 加速结束（或确认失效） */
+            }
+        } else if (accel_ok) {
+            want = 0;
+        }
+
         if (want != s_lbl_on && (s_lbl_on < 0 || s_lbl_t >= LBL_HOLD_S)) {
             s_lbl_on = want;
             s_lbl_t = 0.0f;

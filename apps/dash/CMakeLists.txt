@@ -55,6 +55,14 @@
 #        d) 顶栏质量判据改成"距离上一次可用修正多久"：>4 s 才报 DEGRADED、恢复需
 #           稳定 0.8 s，判"可用"的门槛 trust ≥ 0.25。原来用 conv_s（单样本不可信
 #           就清零、恢复又要 0.5 s），一次 1 s 的轻晃就等于 1.7 s 不可信。
+# 0.1.11：实车跑完的第一轮手感修正（方向、符号、G 值都对，只动灵敏度和误报）。
+#        a) 转向映射 YAW_FULL 60→30 dps：90° 路口只走到满舵 1/3、掉头才 1/2，
+#           路面像不肯跟着转。满舵从"直角弯角速度的 1.5 倍"收到"掉头角速度"，
+#           直角弯 2/3~1、掉头必满；60 km/h 的 0.3 G 大弯（约 10 dps）仍只走 1/3；
+#        b) ROAD_CURVE_TAU 0.28→0.20 s：打完方向到路面弯够，原来那层滞后没了；
+#        c) ACCEL/BRAKE 从对称阈值改成不对称：BRAKE 仍 0.04 G 即时（安全反馈），
+#           ACCEL 改成 0.06 G 连续 0.25 s、且距上次制动满 0.6 s。刹停那一下车身
+#           点头回弹（+0.05~0.2 G、100~300 ms）不再被画成"在给油"。
 
 cmake_minimum_required(VERSION 3.16)
 
@@ -66,4 +74,4 @@ set(EXTRA_COMPONENT_DIRS
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 # 显式 VERSION：否则退化成 git describe（带 '-'），selector 解析 app-<id>-<ver>.bin 会切错 id
-project(dash VERSION 0.1.10)
+project(dash VERSION 0.1.11)
