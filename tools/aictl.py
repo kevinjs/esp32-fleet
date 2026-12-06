@@ -547,7 +547,11 @@ APP_DESC_MAGIC = 0xABCD5432
 
 
 def parse_app_desc(blob):
-    """esp_app_desc_t 位于镜像偏移 0x20 处（含扩展头时）。"""
+    """esp_app_desc_t 位于镜像偏移 0x20 处（含扩展头时）。
+
+    字段布局（esp_app_format.h）：magic 0x00 / version 0x10 / project_name 0x30 /
+    time 0x50 / date 0x60 / idf_ver 0x70 / app_elf_sha256 0x90。
+    """
     for off in (0x20, 0x0):
         if len(blob) < off + 0x100:
             continue
@@ -556,8 +560,12 @@ def parse_app_desc(blob):
             continue
         version = blob[off + 0x10:off + 0x30].split(b"\x00")[0].decode("utf-8", "replace")
         project = blob[off + 0x30:off + 0x50].split(b"\x00")[0].decode("utf-8", "replace")
-        idf_ver = blob[off + 0x90:off + 0xB0].split(b"\x00")[0].decode("utf-8", "replace")
-        return {"project": project, "version": version, "idf": idf_ver}
+        time_s = blob[off + 0x50:off + 0x60].split(b"\x00")[0].decode("utf-8", "replace")
+        date_s = blob[off + 0x60:off + 0x70].split(b"\x00")[0].decode("utf-8", "replace")
+        idf_ver = blob[off + 0x70:off + 0x90].split(b"\x00")[0].decode("utf-8", "replace")
+        return {"project": project, "version": version, "idf": idf_ver,
+                "time": time_s, "date": date_s,
+                "elf": blob[off + 0x90:off + 0xB0].hex()}
     return None
 
 
@@ -1300,7 +1308,9 @@ def main(argv=None):
                 print("otadata entries: %s -> 启动槽 %s" % (ota["entries"], ota.get("boot_slot")))
                 for name, desc in data["slots"].items():
                     if desc:
-                        print("  %-8s %s 版本 %s (idf %s)" % (name, desc["project"], desc["version"], desc["idf"]))
+                        print("  %-8s %s 版本 %s  编译于 %s %s  (idf %s, elf %s)"
+                              % (name, desc["project"], desc["version"], desc["date"],
+                                 desc["time"], desc["idf"], desc["elf"][:16]))
                     else:
                         print("  %-8s 空 / 无有效 app 描述" % name)
             return 0
