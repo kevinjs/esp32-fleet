@@ -13,7 +13,7 @@
 #
 # Largest app today is xiaozhi at 2.11 MB, so 3 MB per slot leaves ~30% headroom.
 #
-# Keep the copies in esp32_apps/*/partitions.csv, tools/pack_storage.ps1
+# Keep the copies in apps/<id>/partitions.csv, tools/pack_storage.ps1
 # (storage offset) and tools/flash_app.ps1 (slot offsets) in sync with this file.
 nvs,        data, nvs,      0x9000,     0x6000,
 phy_init,   data, phy,      0xF000,     0x1000,

@@ -6,8 +6,8 @@
     python tools/gen_test_assets.py --icon-only
 
 输出（两个都进镜像库，不打进 app 二进制）：
-    ../storage_src/music-test48k.wav    48 kHz / 16 bit / 单声道，8 秒
-    ../storage_src/icon-music.png       256x256 透明底白色音符线条图标
+    assets/music-test48k.wav    48 kHz / 16 bit / 单声道，8 秒
+    assets/icon-music.png       256x256 透明底白色音符线条图标
 
 WAV 内容：C 大调五声音阶琶音（每音 0.4 s，循环两遍）+ C3 低音垫，
 自带起音/衰减，听起来像拨弦，用来判断采样率、左右声道和音量是否正常。
@@ -21,7 +21,8 @@ import struct
 import wave
 from pathlib import Path
 
-STORAGE_DIR = Path(__file__).resolve().parents[2] / "storage_src"
+# labs/music/tools/ -> 仓库根 -> assets/
+STORAGE_DIR = Path(__file__).resolve().parents[3] / "assets"
 
 SAMPLE_RATE = 48000
 SECONDS = 8.0

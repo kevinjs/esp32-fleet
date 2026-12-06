@@ -49,5 +49,5 @@ Write-Host "完成：复位后应从 ota_0 启动。"
 Write-Host ""
 Write-Host "提醒：本脚本只是临时验证，ota_0 里的镜像不在 selector 镜像库里。" -ForegroundColor Yellow
 Write-Host "      验证通过后记得发布（否则 selector 里启动的仍是旧版本）：" -ForegroundColor Yellow
-Write-Host "        Copy-Item build\music.bin ..\storage_src\app-music-<版本>.bin -Force" -ForegroundColor Yellow
-Write-Host "        ..\tools\pack_storage.ps1 -Flash" -ForegroundColor Yellow
+Write-Host "        Copy-Item build\music.bin ..\..\assets\app-music-<版本>.bin -Force" -ForegroundColor Yellow
+Write-Host "        ..\..\tools\pack_storage.ps1 -Flash" -ForegroundColor Yellow

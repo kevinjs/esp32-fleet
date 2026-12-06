@@ -6,6 +6,7 @@
   3 bent —— 文档 8.4 的分段细分（沿路径采样 10 段）
 """
 import math
+import os
 from PIL import Image, ImageDraw
 
 SCALE = 2
@@ -170,6 +171,8 @@ if __name__ == "__main__":
     sheet = Image.new("RGB", (W * 3, W), (0, 0, 0))
     for i, im in enumerate(outs):
         sheet.paste(im, (i * W, 0))
-    sheet.resize((W * 6, W * 2), Image.LANCZOS).save(
-        "d:/code/esp32_learning/esp32_apps/logs/road_sim.png")
-    print("saved logs/road_sim.png")
+    out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build")
+    os.makedirs(out_dir, exist_ok=True)
+    out = os.path.join(out_dir, "road_sim.png")
+    sheet.resize((W * 6, W * 2), Image.LANCZOS).save(out)
+    print("saved " + out)
