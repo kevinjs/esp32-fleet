@@ -69,6 +69,19 @@ WIFI 页写入）或编译期 `CONFIG_XZ_WIFI_SSID`。预编译镜像两头都�
 启动后只会停在 `NO WIFI CONFIG`。配置里的表在 `tools/release.py` 的 `STANDALONE` 字典里，
 新增 app 必须补一行，否则 `stage` 报错——宁可卡住也不要静默漏掉一个 app。
 
+把凭证喂进一块干净板子，只有一条路：让 selector 跑起来一次。
+
+```bash
+esptool.py write-flash 0x0      fleet-X.Y.Z-selector.bin   # 空片；已有设备可只写 0x20000
+esptool.py write-flash 0x820000 fleet-X.Y.Z-storage.bin
+# 进 WIFI 页保存 → 凭证写进 nvs(0x9000)
+```
+
+凭证一旦落到 NVS 就长期留在板上，之后把 `standalone-*.bin` 写到 `0x0` 不会清掉它——
+所以"配一次网、以后不留 selector"对 dash/gmeter/plane/watch/game 是成立的（watch 的 SNTP、
+game 的 DLNA 就是靠这份 NVS 凭证联网）。xiaozhi 仍是例外：它没有 standalone，只能由
+selector 或 `aictl deploy` 装进 ota 槽。
+
 ## 上传
 
 ```bash
