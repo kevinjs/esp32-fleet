@@ -105,8 +105,11 @@ Write-Host "时长   : $(if ($Seconds -gt 0) { "$Seconds 秒" } else { 'Ctrl+C �
 
 if (-not [string]::IsNullOrEmpty($Send)) {
     if ($SendDelayMs -gt 0) { Start-Sleep -Milliseconds $SendDelayMs }
-    $sp.Write($Send)
-    Write-Host "已发送 : $Send" -ForegroundColor Cyan
+    # 固件按行解析手势命令（c X Y / d X Y DX DY N），补一个换行；
+    # 单独的 "s" 是逐字符识别的，多一个换行也无害
+    $payload = if ($Send.EndsWith("`n")) { $Send } else { $Send + "`n" }
+    $sp.Write($payload)
+    Write-Host "已发送 : $($Send.TrimEnd())" -ForegroundColor Cyan
 }
 
 Write-Host ""

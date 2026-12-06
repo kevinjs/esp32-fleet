@@ -23,7 +23,28 @@ import time
 import zlib
 
 B64 = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=")
+B64_RUN = re.compile(r"[A-Za-z0-9+/=]{16,}")
 HDR = re.compile(r"@@SHOT w=(\d+) h=(\d+) stride=(\d+) cf=(\d+) len=(\d+) crc=([0-9a-fA-F]+)")
+
+
+def pick_payload(line):
+    """从一行里取出 base64 载荷。
+
+    正常情况整行都是 base64；但 app 自己的日志（ESP_LOGI/printf）可能恰好插进
+    这一行中间或末尾，整行就不"纯"了。直接丢掉会少一块数据，于是取行里最长的
+    一段 base64：无论是"日志粘在载荷后面"还是"日志插在载荷前面"都能救回来。
+    """
+    if line and all(ch in B64 for ch in line):
+        return line
+    best = ""
+    for run in B64_RUN.findall(line):
+        if len(run) > len(best):
+            best = run
+    # base64 每 4 个字符一个量子，长度不是 4 的倍数说明这一行被截断了，
+    # 收进来只会让整条流错位，宁可丢掉
+    if len(best) >= 64 and len(best) % 4 == 0:
+        return best
+    return ""
 
 
 def open_port(port, baud):
@@ -83,8 +104,9 @@ def capture_from_log(path):
                 continue
             if line.startswith("@@SHOT_END"):
                 break
-            if line and all(ch in B64 for ch in line):
-                chunks.append(line)
+            payload = pick_payload(line)
+            if payload:
+                chunks.append(payload)
     if header is None:
         sys.exit("[E_TRUNC] %s 里没有 @@SHOT 头。确认固件链接了 screen_dump、"
                  "已打开 CONFIG_LV_USE_SNAPSHOT，并且抓日志时发送了 's'。" % path)
@@ -120,9 +142,9 @@ def capture_once(ser, timeout):
 
         if line.startswith("@@SHOT_END"):
             break
-        # 只收纯 base64 行，日志行里一定有空格/冒号/方括号
-        if line and all(ch in B64 for ch in line):
-            chunks.append(line)
+        payload = pick_payload(line)
+        if payload:
+            chunks.append(payload)
 
     if header is None:
         sys.exit("[E_TRUNC] 没收到 @@SHOT 头。确认固件链接了 screen_dump、"
