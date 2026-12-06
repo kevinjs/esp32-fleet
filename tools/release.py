@@ -281,7 +281,7 @@ def notes(version, head, part_sha, rows, sel_desc, assets):
     add("1. **WiFi 凭证不在固件里。** 它只存在 NVS，由 selector 的 WIFI 页写入；"
         "xiaozhi 还支持编译期 `CONFIG_XZ_WIFI_SSID`。所以任何预编译的联网 app 在"
         "全新设备上都连不上网——不是烧不进去，是不知道连哪张网。xiaozhi 因此不提供单文件。")
-    add("2. **字体和表情在 storage 里**（21 MB 镜像库）。没有它，中文会退化成"
+    add("2. **字体和表情在 storage 里**（21 MB 镜像库）。没有它，中文会退化成 "
         "Montserrat 缺字、xiaozhi 用内置表情、game 没有音乐；英文界面和交互不受影响。")
     add("3. **dash / gmeter 是纯 IMU 应用**，不联网、不读 storage，单文件刷完就是完整体验。")
     add("")
