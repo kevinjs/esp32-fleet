@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 秒表状态机（与界面解耦，BOOT 键和屏幕按钮都调这里）
  *
  * 计时基准用 esp_timer_get_time()（微秒），不依赖系统时间，SNTP 校时跳变不影响计时。

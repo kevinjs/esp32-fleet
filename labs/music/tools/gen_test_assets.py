@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+
 """生成 music app 的测试素材（48 kHz WAV + selector 磁贴图标）。
 
     python tools/gen_test_assets.py            # WAV + 图标都生成

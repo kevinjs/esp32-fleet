@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+
 # game：音乐播放器 + 律动弹球（合并 app，单入口两页）
 #
 # 音乐页的界面与投屏胶水在 components/music_ui（与独立 music app 共用一份源码），

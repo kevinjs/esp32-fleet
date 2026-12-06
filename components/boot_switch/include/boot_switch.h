@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 启动切换 / 回退组件
  *
  * 每个应用都必须链接本组件，否则进入应用后无法回到 factory 里的启动选择器

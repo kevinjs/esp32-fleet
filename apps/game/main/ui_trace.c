@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
 /**
  * @file ui_trace.c
  * @brief 临时诊断：验证"元素旧位置到底有没有被画掉"（定位完请删除本文件）。

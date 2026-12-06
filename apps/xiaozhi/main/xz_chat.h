@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 小智会话封装
  *
  * 只负责：拉取服务端配置、管理 chat 生命周期、把协议事件翻译成 UI 状态。

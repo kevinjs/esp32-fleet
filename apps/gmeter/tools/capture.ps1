@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+
 <#
 gmeter serial capture + statistics (ASCII only, PS 5.1 compatible).
 

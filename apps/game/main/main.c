@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * game · 音乐 + 律动弹球（合并 app）
  *
  * 原来 music / game 是两个独立镜像：来回切必须经 selector 写 ota 槽 + 重启，

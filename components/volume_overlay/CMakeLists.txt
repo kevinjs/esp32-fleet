@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+
 idf_component_register(
     SRCS "volume_overlay.c"
     INCLUDE_DIRS "include"

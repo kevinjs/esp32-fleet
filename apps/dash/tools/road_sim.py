@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+
 """离线复现 dash 车道线的几何（不参与固件编译）。
 
 三格对比：

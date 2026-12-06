@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 点击手势判定（selector / watch 等 app 共用）
  *
  * 为什么不用 LV_EVENT_CLICKED：

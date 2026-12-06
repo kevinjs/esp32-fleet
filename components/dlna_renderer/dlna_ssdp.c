@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * SSDP 发现：让手机的 UPnP 控制点（这里是 QQ 音乐 QPlay）能找到本机。
  *
  * 只做 DMR 需要的最小集合：

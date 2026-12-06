@@ -1,4 +1,7 @@
-﻿<#
+﻿# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+
+<#
 .SYNOPSIS
     汇总一份 ESP-IDF 串口日志（配合 capture_log.ps1 用）。
 

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 共享 Wi-Fi 凭证存储
  *
  * 所有 app（selector / gmeter / xiaozhi / 以后的新 app）读写同一份配置：

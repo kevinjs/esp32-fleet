@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+
 # plane: 长空 —— 体感避障飞机（倾斜控制，圆屏内躲障碍）
 # 硬件：Waveshare ESP32-S3-Touch-AMOLED-1.75C (ESP32-S3R8 / 466x466 AMOLED)
 cmake_minimum_required(VERSION 3.16)

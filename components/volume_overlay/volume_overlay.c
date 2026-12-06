@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * volume_overlay.c —— 顶部下拉音量卡片
  *
  * 设计取舍：

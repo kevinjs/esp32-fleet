@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 游戏界面：圆形场地 + 重力圆弧 + 小球。
  *
  * 界面只负责画：物理状态全部在 game_logic，重力方向来自 game_imu。

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * DLNA/QPlay 投屏入口（QQ 音乐「投屏」能看到本机）
  *
  * 分工：

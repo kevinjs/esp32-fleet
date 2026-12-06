@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+
 <#
 .SYNOPSIS
     把一张透明底的卡通形象做成 selector 磁贴图标：圆角矩形卡片 + 人物头像。

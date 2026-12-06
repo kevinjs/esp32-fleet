@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 全局中文字库（供 selector 与所有 app 共用）
  *
  * 字库不编进任何 app 的镜像，而是放在 storage 分区（SPIFFS）里的

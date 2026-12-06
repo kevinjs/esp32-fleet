@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
 #include "xz_ui.h"
 
 #include <stdio.h>

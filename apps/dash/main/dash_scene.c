@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * dash_scene：车载仪表"帧预算验证"场景（第 2 轮：预渲染 + 贴图）
  *
  * 第 1 轮结论（logs/dash-poc-2.log）：瓶颈不是 QSPI 带宽，而是 LVGL 的通用光栅化。

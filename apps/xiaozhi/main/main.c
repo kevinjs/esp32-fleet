@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 小智语音助手（原生 ESP-IDF 实现）
  *
  * 与 gmeter 平级：作为 ota_0 里的一个普通 app，由 selector 安装启动，

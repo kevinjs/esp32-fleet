@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 重力方向感应（QMI8658，I2C 0x6B/0x6A）。
  *
  * 只关心一件事：设备屏幕平面内，"重力指向哪一侧"。

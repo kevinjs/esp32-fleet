@@ -1,4 +1,7 @@
-﻿<#
+﻿# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+
+<#
 .SYNOPSIS
     按分区表烧录 app / 布局（不要用 idf.py flash）。
 

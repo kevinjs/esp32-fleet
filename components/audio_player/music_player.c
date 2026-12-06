@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 双音源播放通路：本地 storage WAV + DLNA 投屏流
  *
  * 数据流：

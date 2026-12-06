@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 斜向渐变背景（selector 与各 app 共用）
  *
  * LVGL 的 bg_grad_dir 只有竖直/水平两档，给不了任意角度，所以这里在 PSRAM 里

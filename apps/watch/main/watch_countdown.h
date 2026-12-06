@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 倒计时状态机（与界面解耦，和 watch_stopwatch 同一种写法）
  *
  * 计时基准同样用 esp_timer_get_time()：不依赖系统时间，SNTP 校时跳变不影响倒计时。

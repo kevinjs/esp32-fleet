@@ -1,4 +1,7 @@
-﻿<#
+﻿# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+
+<#
 .SYNOPSIS
     把镜像目录打包成 SPIFFS 镜像（storage 分区），可选直接烧录。
 

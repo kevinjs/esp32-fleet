@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Wi-Fi 设置页（selector 专用）
  *
  * 交互：扫描附近 AP → 点选 → 屏幕键盘输入密码 → 存入 NVS（wifi_config 组件）。

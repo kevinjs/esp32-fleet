@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 设置页（selector 内，与应用平级的入口）
  *
  * 现在只有「Wi-Fi 设置」一项，点进去复用 wifi_setup_open()。

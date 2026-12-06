@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 长空（plane）· 体感避障飞机
  *
  * 圆屏内的 2D 躲避游戏：倾斜屏幕控制飞机，障碍只从机头方向的半圆落下、

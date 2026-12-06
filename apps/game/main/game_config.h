@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 律动弹球的可调参数集中在这里。
  *
  * 第一步（当前）：只有重力控制的圆弧和小球反弹，还没有音乐频谱。

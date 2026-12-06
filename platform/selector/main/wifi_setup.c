@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Wi-Fi 设置页：扫描 → 选 AP → 键盘输密码 → 写 NVS
  *
  * 两种视图：

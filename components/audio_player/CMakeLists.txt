@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+
 # audio_player：本地 WAV + DLNA 投屏播放通路 + 48 带频谱
 #
 # 从 music/main/music_player.c 原样搬过来的（逻辑一行没改，只把参数头换成

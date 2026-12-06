@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * SNTP 校时
  *
  * 时序：app_main → clock_sync_start() 起任务 → 等 wifi_config 连上 →

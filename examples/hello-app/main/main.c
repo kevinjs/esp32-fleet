@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * hello-app · 最小可安装 app
  *
  * 启动顺序（照抄这个顺序，别调）：

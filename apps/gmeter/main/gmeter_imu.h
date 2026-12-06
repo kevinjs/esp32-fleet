@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * QMI8658 采样封装。
  *
  * 板载 IMU 与触摸/音频/PMIC 共用 I2C（SDA=GPIO15, SCL=GPIO14, 7 位地址 0x6B），

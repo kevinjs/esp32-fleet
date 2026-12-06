@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 怀表界面：圆形表盘 + 倒计时 + 秒表，左右滑动切换。
  *
  * 界面只做两件事：把 watch_time / watch_countdown / watch_stopwatch 的快照画出来，

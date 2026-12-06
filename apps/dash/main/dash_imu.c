@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * dash_imu：车载动力学感知层（阶段四 M1）
  *
  * 这一层存在的唯一理由，是让渲染层只看到"车辆系、重力已补偿"的物理量。

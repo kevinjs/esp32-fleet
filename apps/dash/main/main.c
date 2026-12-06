@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * dash（车载 IMU 动态感知仪表）
  *
  * 0.1.8 起这台仪表不再"自己动"：动效由 dash_imu.c 的感知层驱动（真实六轴、

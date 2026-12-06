@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
 /* 组件内部接口：SSDP 发现（不对外） */
 #pragma once
 

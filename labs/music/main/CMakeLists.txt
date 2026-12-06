@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+
 # music：独立音乐播放器 app
 #
 # 界面与投屏胶水已经搬到 components/music_ui（与合并后的 game app 共用一份源码），

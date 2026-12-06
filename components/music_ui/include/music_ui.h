@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 音乐播放器整页界面：渐变背景 + 曲目/格式/状态文字 + 圆周律动 + 播放按钮。
  *
  * 两个入口：

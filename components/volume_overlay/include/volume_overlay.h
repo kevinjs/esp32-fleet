@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * volume_overlay：全局音量卡片
  *
  * 交互：在屏幕顶部（100 px 内）按下往下拖 30 px 以上 → 卡片从顶部滑入；

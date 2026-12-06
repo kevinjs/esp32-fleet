@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * selector 的配色与通用样式（header-only）
  *
  * 所有 selector 页面（应用列表 / 设置 / Wi-Fi）共用同一套颜色，

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * watch 可调参数集中在这里。
  *
  * 交互约定（只有一个物理 BOOT 键，其余靠触摸）：

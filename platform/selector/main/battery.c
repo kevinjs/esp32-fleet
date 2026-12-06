@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * AXP2101 电池读数
  *
  * 寄存器（与 XPowersLib / 官方示例一致）：

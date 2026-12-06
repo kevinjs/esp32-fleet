@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * gmeter 可调参数集中在这里。
  *
  * 阶段一（当前）：只做 IMU 采样 + 去重力 + 滤波，通过串口观察数据质量。

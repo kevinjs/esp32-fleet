@@ -1,4 +1,7 @@
-﻿<#
+﻿# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+
+<#
 把 music 烧进 ota_0（8 MB）并切换启动分区。
 
 为什么不用 idf.py flash：

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 长空（plane）· 所有可调参数
  *
  * 手感参数（死区、满偏角、曲线指数）只能真机试，这里给的是起点，

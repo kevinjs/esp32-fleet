@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 小智应用的集中配置
  *
  * 音频参数必须与 xiaozhi 服务端协商结果保持一致：

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 启动选择器（factory 分区）
  *
  * 上电后 bootloader 启动本程序（otadata 为空或指向 factory 时）：

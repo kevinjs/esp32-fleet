@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 设置页：与应用列表平级的入口，当前收纳 Wi-Fi 设置
  *
  * 页面只创建一次，关闭只是隐藏；再加设置项时在 create_root() 里追加行。

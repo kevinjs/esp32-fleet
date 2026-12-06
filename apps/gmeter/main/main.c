@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * gmeter · 阶段一：线性加速度探测
  *
  * 目标不是做 UI，而是先确认「去重力 + 滤波」后的数据质量是否可用于骑行场景。

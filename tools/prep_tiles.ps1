@@ -1,4 +1,7 @@
-﻿<#
+﻿# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+
+<#
 .SYNOPSIS
     把设计好的整张磁贴图（例如 1254x1254 的 AI 出图）整理成能进镜像库的 3x 素材。
 

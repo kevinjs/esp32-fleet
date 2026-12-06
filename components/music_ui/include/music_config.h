@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * music 可调参数集中在这里。
  *
  * 0.1.0 只支持一种格式：48 kHz / 16 bit / 单声道 PCM WAV

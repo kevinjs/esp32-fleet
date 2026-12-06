@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * DLNA/UPnP MediaRenderer 的协议部分（只覆盖 QQ 音乐 QPlay 实测用到的动作）。
  *
  * 实测（iOS QQ 音乐，QPlay v1，见 tmp/dlna_probe/probe.log）手机只发：

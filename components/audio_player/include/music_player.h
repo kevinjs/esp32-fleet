@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 播放器：两路音源，同一个解码器 + 同一个喇叭
  *   - 本地：storage 里的 music-*.wav（循环播放，开机即播）
  *   - 投屏：DLNA 推过来的 HTTP 流（MP3 / FLAC），按 Range 拉取，可拖动进度

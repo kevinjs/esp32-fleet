@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * selector 界面：镜像列表 + 安装进度浮层。
  *
  * 所有函数都必须在持有 LVGL 锁（bsp_display_lock）时调用。

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+
 idf_component_register(
     SRCS "main.c" "image_store.c" "image_install.c" "selector_ui.c" "wifi_setup.c"
          "settings_ui.c" "storage_ui.c" "battery.c" "clock_sync.c"

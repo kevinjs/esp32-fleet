@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * loading_ring：同心圆环加载动画（selector 安装 app 时用，也留给各 app 复用）
  *
  * 形态：一圈细轨道 + 一段从 12 点顺时针闭合的进度弧；

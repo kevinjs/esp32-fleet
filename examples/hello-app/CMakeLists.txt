@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+
 # hello-app: 最小可安装 app
 #
 # 复制到 apps/<id> 后由 aictl new 改掉 project 名与版本；

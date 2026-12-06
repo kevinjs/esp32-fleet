@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 骑行加速度指示器 · 界面层（LVGL 9 / 466×466 圆形 AMOLED）
  *
  * 数据流：采样任务 100Hz 调 gmeter_ui_post() 写入快照，

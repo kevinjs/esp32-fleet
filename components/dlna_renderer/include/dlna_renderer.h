@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 极简 DLNA/UPnP MediaRenderer（只做 QQ 音乐 QPlay 用到的那部分）
  *
  * 为什么自己写而不是用现成库：

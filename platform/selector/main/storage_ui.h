@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 存储详情页（设置 →「存储」点进来的那一页）
  *
  * 只读页面：显示镜像库总量/已用/剩余，并列出每个已安装 app 的

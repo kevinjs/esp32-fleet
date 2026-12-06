@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * screen_dump · 把当前屏幕软件渲染成 RGB565 并从串口吐出（调试用）
  *
  * 为什么不用读屏：CO5300 走 QSPI，没有可靠的读回通道；而且 app 用的是局部刷新，

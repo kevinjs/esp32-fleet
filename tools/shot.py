@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+
 """shot.py - 从设备抓一帧屏幕截图，存成 PNG。
 
 两种取数方式：

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * plane_ui：LVGL 界面与自绘（飞机 / 障碍 / 粒子 / HUD / 结束面板）
  *
  * 渲染方式沿用 game/main/game_ui.c 的结论（这块屏是 QSPI CO5300，LVGL 走

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * audio_player 的可调参数：只放播放通路自己的常量。
  *
  * 界面配色、按键引脚、律动刷新周期这些属于 app，留在各自的 music_config.h /

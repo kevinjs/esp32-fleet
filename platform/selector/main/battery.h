@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 电池状态（AXP2101 PMU，走 BSP 的 I2C 总线）
  *
  * 板上没有独立的电量计芯片，电压/百分比都从 AXP2101 的 ADC 寄存器读。

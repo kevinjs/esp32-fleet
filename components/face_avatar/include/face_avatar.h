@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 设备统一的拟人形象（表情包）：公共资源，放在 storage 分区，
  * 由 selector 与所有 app 共用一份，不编进任何镜像。
  *

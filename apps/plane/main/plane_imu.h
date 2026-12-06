@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * plane_imu：QMI8658 采样 + 互补滤波姿态
  *
  * 与 gmeter 的 gmeter_imu + gmeter_attitude 同一套模型（轴向、符号、

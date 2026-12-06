@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * Wi-Fi STA 连接
  *
  * 账号来自 Kconfig（CONFIG_XZ_WIFI_SSID / CONFIG_XZ_WIFI_PASSWORD），

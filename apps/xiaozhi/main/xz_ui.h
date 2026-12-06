@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 最小 LVGL 界面：状态 + 一张会动的表情 + 一行详情 + 一个圆形按钮
  *
  * 466x466 圆屏，所有文本居中，避免溢出到圆角外。

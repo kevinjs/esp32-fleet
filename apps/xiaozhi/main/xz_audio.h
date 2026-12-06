@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 音频通路：ES7210 录音 + ES8311 回放 + Opus 编解码
  *
  * 半双工：播放 TTS 时由上层调用 xz_audio_set_capture(false) 暂停上行，

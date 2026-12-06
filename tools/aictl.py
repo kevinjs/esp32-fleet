@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+
 """aictl - esp32-fleet 工具链入口（跨平台，只用标准库 + 可选 Pillow）。
 
 设计分工：

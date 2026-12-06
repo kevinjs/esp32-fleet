@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 加速度处理：去重力 + 低通 + 死区。
  *
  * 加速度计输出的原始值 = 重力 + 运动加速度。骑行时真正关心的是后者，

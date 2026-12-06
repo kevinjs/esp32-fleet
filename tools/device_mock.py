@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+
 """把正方形截图贴进设备实拍照片的圆形屏幕里。
 
 截图画布是 466×466 的正方形，四角在真机上根本不存在（屏幕是圆的）。README 里直接贴

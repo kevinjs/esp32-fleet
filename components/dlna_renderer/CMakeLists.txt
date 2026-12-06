@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+
 idf_component_register(
     SRCS "dlna_renderer.c" "dlna_ssdp.c"
     INCLUDE_DIRS "include"

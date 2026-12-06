@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+
 """生成小智界面用的中文字库子集（给 LVGL tiny_ttf 用）。
 
 用法：

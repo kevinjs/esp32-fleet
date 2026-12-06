@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 圆屏纵向列表的"聚焦放大 + 边缘渐隐"效果（selector / 各 app 共用）
  *
  * 用法：

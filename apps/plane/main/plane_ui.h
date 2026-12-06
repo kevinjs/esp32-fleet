@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * plane_ui：建界面、起 50 Hz 逻辑定时器
  *
  * 必须在 LVGL 锁内、ui_bg_apply() 之后调用；调用方负责 lock/unlock。

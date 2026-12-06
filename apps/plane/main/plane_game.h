@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * plane_game：长空的纯逻辑（状态机 / 生成 / 碰撞 / 计分）
  *
  * 这里**不 include lvgl.h、不碰 NVS、不打印**，只吃一份输入、吐一份状态，

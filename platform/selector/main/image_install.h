@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 把 storage 里的 app 镜像写入运行槽 ota_0，并切换启动分区。
  */
 #pragma once

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 时钟：Wi-Fi 连上后走 SNTP 校时，供顶部状态栏显示 HH:MM
  *
  * 没有 RTC，断电后时间全靠每次开机同步；未同步时界面显示 "--:--"。

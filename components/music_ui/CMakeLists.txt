@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+
 # music_ui：音乐播放器整页界面 + DLNA 投屏胶水
 #
 # 从 music/main 搬到组件里，让两个工程共用同一份源码：

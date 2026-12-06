@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 游戏状态机（与界面解耦）。
  *
  * 坐标约定：以屏幕中心为原点，x 向右、y 向下（与 LVGL 一致）。

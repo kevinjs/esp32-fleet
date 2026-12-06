@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 屏幕开关（息屏 / 亮屏）
  *
  * 单击电源键（AXP2101 PWRKEY）切换：息屏时背光置 0 并禁用触摸输入，

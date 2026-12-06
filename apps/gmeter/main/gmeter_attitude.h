@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 姿态解算：加速度计 + 陀螺仪互补滤波，输出地平仪需要的俯仰/滚转。
  *
  * IMU 轴向（实测）：+X = 屏幕上方（纵向/车前后），+Y = 屏幕右方（横向），

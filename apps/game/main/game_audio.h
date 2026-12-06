@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * game 的音频/投屏接入层
  *
  * 只是薄胶水：把共享组件 audio_player（本地 WAV + DLNA 投屏 + 48 带频谱）

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 镜像库扫描：挂载 storage 分区（SPIFFS），枚举 app-*.bin 并解析 app 描述符。
  */
 #pragma once

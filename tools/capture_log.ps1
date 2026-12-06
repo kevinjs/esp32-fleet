@@ -1,4 +1,7 @@
-﻿<#
+﻿# SPDX-FileCopyrightText: 2026 Calvin
+# SPDX-License-Identifier: MIT
+
+<#
 .SYNOPSIS
     把设备串口日志实时抓到文件（定位刷屏/拖影问题时用）。
 

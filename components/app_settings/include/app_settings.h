@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 跨 app 的通用设置（NVS 持久化）
  *
  * selector 负责改，app 负责读：同一个 NVS namespace 下存一份，

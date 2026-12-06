@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * remote_image：把一张网图变成能直接塞给 LVGL 的图（异步、单张缓存）。
  *
  * 定位是"公共能力"：调用方只给一个 URL，组件在自己的低优先级任务里

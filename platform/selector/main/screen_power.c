@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: 2026 Calvin
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
  * 息屏 / 亮屏
  *
  * 息屏 = 背光 0% + 禁用 LVGL 触摸设备，界面照常在后台刷新但不再响应点击；
