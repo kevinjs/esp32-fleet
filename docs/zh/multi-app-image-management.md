@@ -16,6 +16,9 @@
 
 ## 2. 为什么不做 Brookesia 融合
 
+> 只看 selector 的人的短版本在 [`platform/selector/README.md`](../../platform/selector/README.md)，
+> 本节是完整的调研记录。
+
 结论：Brookesia 是"应用容器 + 声明式 UI"，不是"实时仪表渲染框架"。三条具体依据：
 
 ### 2.1 高频更新多一次异步跳转
@@ -50,6 +53,8 @@ s_red_ms += 33;   // 红色保持计时
 ### 2.4 结论
 
 实时类 app 保持原生；Brookesia 只在"低频工具类"场景有价值（设置、文件、应用商店、语音前端）。两者不需要在同一固件里共存，可以用启动切换并存。
+
+除了上面三条接口层面的理由，还有一条硬约束：Brookesia super 自己编出来的 `example_system_super.bin` 是 **8.5 MB**（`0x87fdd0`，需要 10 MB 级的 app 分区），而本方案的 `factory` 只有 2 MB、运行槽 3 MB，塞不进去（见 4.2 的槽位规划）。
 
 ## 3. 切换方式的取舍
 

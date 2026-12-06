@@ -2,6 +2,55 @@
 
 启动选择器，常驻 `factory` 分区（`0x20000`，2MB）。上电后 bootloader 启动它，列出 `storage` 里的镜像，选中后写入运行槽 `ota_0` 并重启。
 
+## 为什么是 selector，而不是基于 Brookesia 扩 app
+
+这块板子一开始是按 ESP-Brookesia 准备的：功能都写成 Brookesia app，由它的 launcher 统一承载。
+调研完 Brookesia 的 GUI 接口和系统层之后放弃了，改成现在这套「原生 app + 设备自持镜像库 + 启动切换」。
+
+两条路的差别只在**「切一个 app 等于什么」**：
+
+| | Brookesia | selector（本仓库） |
+| --- | --- | --- |
+| 切 app | 容器内换页面，不重启 | 写 `ota_0` 后重启，**2~3 s** |
+| 固件 | 一份，所有 app 共享 launcher、框架、LVGL 配置 | 每个 app 一个 ESP-IDF 工程、一个独立镜像 |
+| UI | 声明式（binding / JSON / frameView），异步 flush | 原生 LVGL，直接操作对象 |
+| app 之间 | 共享内存、时基、组件版本 | 完全隔离，各带各的组件和 `sdkconfig` |
+
+### 放弃 Brookesia 的四条依据
+
+1. **整包体积根本放不下**。Brookesia super 自己编出来 `example_system_super.bin` = **8.5 MB**
+   （`0x87fdd0`），官方 16MB 分区表给它的是 10.6 MB 的 app 分区。本仓库 `factory` 只有 2 MB、
+   运行槽 3 MB；要走这条路得把整块 flash 按「单一固件」重新规划。对比一下：selector 自己
+   `selector.bin` 只有 1.3 MB，2 MB 的 factory 装得下还有富余。
+2. **高频更新多一次异步跳转**。`set_binding_values` 先入 `pending_gui_bindings_` 缓冲，再由 System
+   worker 合并 flush，比直接 `lv_obj_set_x()` 多 2~10 ms。对「100 Hz 采样 + 30 fps 显示」的仪表，
+   等于把延迟预算从 ~35 ms 抬到 ~40 ms，抖动也变大。
+3. **声明式 arc 做不出双极性弧**。gmeter 的弧以 6 点钟（`ARC_BOTTOM_DEG 90`）为 0 点、加速向右
+   刹车向左各 90°，靠的是 `lv_arc_set_angles()` 的**任意起止角**；GUI 接口的 arc 只有
+   `value/min/max/step`，固定从 0° 起画。canvas 逐帧序列化、frameView 逐帧 memcpy 这两条替代路径
+   都比原生更慢。
+4. **时基得自己说了算**。仪表里的平滑系数是按「每 33 ms 一次」硬编码的
+   （`s_bx += 0.40f * (tx - s_bx)`），接到框架自己的更新节奏上，手感会跟着帧率漂。
+
+### 多花那 2~3 秒换到了什么
+
+- **每个 app 有自己的 `sdkconfig`**：`game` 要 `CONFIG_LV_USE_IMAGE=y`、`gmeter` 关掉
+  `LV_USE_STDLIB_MALLOC`、`xiaozhi` 自带 Opus 和整套音频通路（整包 2.1 MB）。
+  共享一份固件时这些全是全局约束。
+- **一个 app 坏了不连坐**：selector 在 `factory` 里永不被覆盖；app 连续启动失败时 `boot_switch`
+  会擦 `otadata` 自动回退到 selector，长按 BOOT 也能回（见 `../../components/boot_switch`）。
+- **发版就是拷一个文件**：`assets/app-<id>-<版本>.bin` 进镜像库，不需要重新链接一个巨型固件。
+
+### 什么时候会重新考虑
+
+Brookesia 在**低频工具类**场景仍然合适（设置、文件管理、应用商店、语音前端）。目前设置页、存储页、
+Wi-Fi 配网都是原生实现（`settings_ui.c` / `storage_ui.c` / `wifi_setup.c`），量很小。
+如果以后要做重交互的工具，可以把它作为一个**普通镜像放进 `ota_0`** 接进来——架构没把它排除，
+只是不共享同一份固件。
+
+完整的取舍过程、路由对比和分区论证见
+[`docs/zh/multi-app-image-management.md`](../../docs/zh/multi-app-image-management.md) 第 2、3 节。
+
 ## 界面
 
 | 首页（第 1 页） | 首页（第 2 页） |
