@@ -457,7 +457,9 @@ def upload(version, token=None, draft=False, only=None):
                       {"body": body})
 
     existing = {a["name"]: a["id"] for a in rel.get("assets", [])}
-    names = sorted(n for n in os.listdir(out) if n.endswith(".bin"))
+    # notes.md 是 release 正文，不当资产传；其余可下载文件全部同步。
+    names = sorted(n for n in os.listdir(out)
+                   if n.endswith(".bin") or n == "SHA256SUMS.txt")
     if only:
         unknown = sorted(set(only) - set(names))
         if unknown:
