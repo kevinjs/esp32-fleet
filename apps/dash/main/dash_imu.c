@@ -77,14 +77,21 @@ static const char *TAG = "dash.imu";
  * 取 1.5 而不是 plane/gmeter 互补滤波的等效 10 —— 这里加速度计不是用来量姿态的，
  * 它量的恰恰是我们**要输出**的动态加速度，所以宁可让姿态慢一点，也别把转弯时的
  * 0.3 G 当成"重力方向变了"吃掉。Ki 只用来吃掉残余零偏，限幅防止静止时被噪声喂大。
+ *
+ * 实车 1.0.0/0.1.11 跑下来 1.5 还是太快（τ≈0.67 s）：起步、超车这类**持续**
+ * 纵向加速度 1~2 s 就被吸收干净，ax 先变小再反号，界面表现为"加速时 BRAKE 亮、
+ * ACCEL 只闪一下"；转弯 3~5 s 里 ay 也被吃掉一半以上，外圈刻度只点一格。
+ * 加速度计在物理上分不出"持续加速度"和"重力方向误差"，只能靠把修正放慢、
+ * 让陀螺在这几秒里扛住姿态。改成 0.30（τ≈3.3 s）：起步 3~5 s 内轴仍保留
+ * 一半以上真实加速度，静止时 3 s 收敛。别再调回 1.5 以上。
  */
-#define FUSION_KP           1.5f
-#define FUSION_KI           0.05f
+#define FUSION_KP           0.30f
+#define FUSION_KI           0.010f
 #define FUSION_INT_LIMIT    0.20f
 
 /* 姿态可信度门控：|f| 偏离 1G 多少就开始不信加速度计 */
-#define TRUST_MAG_FULL      0.030f  /* 3% 以内完全信（≈0.24 G 动态） */
-#define TRUST_MAG_ZERO      0.080f  /* 8% 以上完全不信（≈0.4 G 动态） */
+#define TRUST_MAG_FULL      0.020f  /* 2% 以内完全信（≈0.16 G 动态） */
+#define TRUST_MAG_ZERO      0.060f  /* 6% 以上完全不信（≈0.32 G 动态） */
 /* 振动阈值放宽到 80 mG：怠速时车身振动就是 20~40 mG，不能因此判成不可信 */
 #define TRUST_VIB_FULL      0.010f  /* 振动底噪 10 mG 以内不扣分 */
 #define TRUST_VIB_ZERO      0.080f
@@ -448,8 +455,15 @@ static void fusion_update(const float f[3], const float w_dps[3], float dt,
     };
     for (int i = 0; i < 3; i++) {
         w[i] += trust_now * (FUSION_KP * e[i] + s_att.err_int[i]);
-        s_att.err_int[i] = clampf(s_att.err_int[i] + trust_now * FUSION_KI * e[i] * dt,
-                                  -FUSION_INT_LIMIT, FUSION_INT_LIMIT);
+        /*
+         * 零偏只在"几乎确定是静态"时学。持续加速时 |f| 只偏离 2%~6%，trust 仍在
+         * 0.3~0.9 之间，照旧积分会把这段加速度记成假零偏 —— 松油门后姿态回不来，
+         * 反而比不学更糟。静止/匀速（trust>0.9）才允许累积。
+         */
+        if (trust_now > 0.90f) {
+            s_att.err_int[i] = clampf(s_att.err_int[i] + FUSION_KI * e[i] * dt,
+                                      -FUSION_INT_LIMIT, FUSION_INT_LIMIT);
+        }
     }
 
     /* 姿态积分：q <- q ⊗ Δq(机体轴 w·dt) */

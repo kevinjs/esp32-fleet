@@ -63,6 +63,14 @@
 #        c) ACCEL/BRAKE 从对称阈值改成不对称：BRAKE 仍 0.04 G 即时（安全反馈），
 #           ACCEL 改成 0.06 G 连续 0.25 s、且距上次制动满 0.6 s。刹停那一下车身
 #           点头回弹（+0.05~0.2 G、100~300 ms）不再被画成"在给油"。
+# 0.1.12：实车第二轮。道路弯度已符合预期（不动），问题在"加速度被姿态融合吃掉"。
+#        a) FUSION_KP 1.5→0.30（τ 0.67 s→3.3 s）、FUSION_KI 0.05→0.01，且积分项只在
+#           trust>0.9 时才学零偏。根本原因：加速度计分不出"持续加速度"和"重力方向
+#           误差"，修正太快会把起步/超车的 ax 吸收干净、甚至反号，表现为加速时 BRAKE
+#           亮、ACCEL 只闪一下；转弯 ay 也被吃掉一半，刻度只点一格；
+#        b) 可信度斜坡 3%/8% → 2%/6%（0.32 G 以上完全不信加速度计）；
+#        c) 刻度一格 0.1 G → 0.05 G（15 格封顶 0.75 G），并加 0.03 G 点亮死区，
+#           否则步长减半后怠速振动会把 1 格点亮得一直跳。
 
 cmake_minimum_required(VERSION 3.16)
 
@@ -74,4 +82,4 @@ set(EXTRA_COMPONENT_DIRS
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 # 显式 VERSION：否则退化成 git describe（带 '-'），selector 解析 app-<id>-<ver>.bin 会切错 id
-project(dash VERSION 0.1.11)
+project(dash VERSION 0.1.12)

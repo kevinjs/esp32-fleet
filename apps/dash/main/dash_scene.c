@@ -143,8 +143,13 @@
 #define TICK_ROUT_LIT      TICK_R_OUT
 #define TICK_W_LIT_MINOR   3.0f
 #define TICK_W_LIT_MAJOR   3.8f
-#define TICK_G_STEP     0.1f      /* 一格 = 0.1 G */
-#define TICK_MAX_N      15        /* 1.5 G 封顶 */
+/*
+ * 一格 0.05 G。原来 0.1 G 一格，实车上 0.3 G 的转弯只点 3 格（15°），在 72 格表盘上
+ * 几乎看不出来；减半后同一个弯点 6 格（30°），急刹 0.6 G 点 12 格，15 格封顶对应 0.75 G。
+ */
+#define TICK_G_STEP     0.05f     /* 一格 = 0.05 G */
+#define TICK_MAX_N      15        /* 0.75 G 封顶 */
+#define TICK_DEAD       0.03f     /* 点亮死区：怠速振动不点亮刻度 */
 #define LABEL_R         180.0f    /* BRAKE / ACCEL 的字心半径（在刻度内圈以内） */
 
 /*
@@ -2729,8 +2734,12 @@ void dash_scene_tick(float dt, const dash_imu_frame_t *in)
     s_dir[3] = s_ay < 0.0f ? -s_ay : 0.0f;       /* 向左加速（左） */
 
     for (int d = 0; d < 4; d++) {
-        /* +0.02 是个很小的回差：信号停在 0.1/0.2 边界上时不会来回跳格 */
-        int n = (int)((s_dir[d] + 0.02f) / TICK_G_STEP);
+        /*
+         * 先扣掉 0.03 G 的死区：怠速/匀速时车身振动就有 0.02~0.04 G，步长减半后
+         * 这点振动会一直点亮 1 格并来回跳。+0.01 是格边界上的回差。
+         */
+        const float v = s_dir[d] - TICK_DEAD;
+        int n = v > 0.0f ? (int)((v + 0.01f) / TICK_G_STEP) : 0;
         if (n > TICK_MAX_N) {
             n = TICK_MAX_N;
         }
