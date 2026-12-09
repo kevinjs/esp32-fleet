@@ -71,6 +71,11 @@
 #        b) 可信度斜坡 3%/8% → 2%/6%（0.32 G 以上完全不信加速度计）；
 #        c) 刻度一格 0.1 G → 0.05 G（15 格封顶 0.75 G），并加 0.03 G 点亮死区，
 #           否则步长减半后怠速振动会把 1 格点亮得一直跳。
+# 0.1.13：实车第三轮。标尺（转向/加减速）已符合预期，BRAKE 也已正确，只剩 ACCEL 钝。
+#        原因：0.1.11 把 ACCEL 阈值抬到 0.06 G 是为了挡刹停回弹，但行驶中踩油门
+#        的 ax 只有 0.05~0.1 G，被姿态融合衰减一截后就永远够不到 —— 表现为
+#        "只有从零加速才亮"。回弹那种 0.2 s 内的尖峰本来就由"连续时长"和
+#        "制动后锁定"两道闸挡住，不需要靠高阈值。阈值降到 0.035 G、确认 0.2 s。
 
 cmake_minimum_required(VERSION 3.16)
 
@@ -82,4 +87,4 @@ set(EXTRA_COMPONENT_DIRS
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 # 显式 VERSION：否则退化成 git describe（带 '-'），selector 解析 app-<id>-<ver>.bin 会切错 id
-project(dash VERSION 0.1.12)
+project(dash VERSION 0.1.13)
