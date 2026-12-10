@@ -256,8 +256,20 @@ def stage(version, skip_merge=False, allow_dirty=False):
 
     head = git("rev-parse", "--short", "HEAD")
     part = sha256(os.path.join(ROOT, "partitions", "fleet.csv"))[:12]
+    prev = prev_release_tag(version)
+    changes = changes_since(prev) if prev else None
+    app_delta = None
+    if prev:
+        old = app_versions_at(prev)
+        app_delta = {a["id"]: old.get(a["id"]) != a["version"] for a in apps}
     with open(os.path.join(out, "notes.md"), "w", encoding="utf-8", newline="\n") as fp:
-        fp.write(notes(version, head, part, rows, sel_desc, assets))
+        fp.write(notes(version, head, part, rows, sel_desc, assets,
+                       prev, changes, app_delta))
+    print("[release] notes: %s" % (
+        "增量，基线 %s（%d 条变更，变化的 app：%s）" % (
+            prev, len(changes or []),
+            ", ".join(k for k, v in (app_delta or {}).items() if v) or "无")
+        if prev else "首版完整说明（后续版本只写增量）"))
 
     print("\n[release] dist/v%s/ 就绪（%d 个资产，%s）" % (
         version, len(assets), human(sum(os.path.getsize(os.path.join(out, a)) for a in assets))))
@@ -281,9 +293,73 @@ def human(n):
     return "%.1f MB" % (n / 1048576.0) if n >= 1048576 else "%.0f KB" % (n / 1024.0)
 
 
-def notes(version, head, part_sha, rows, sel_desc, assets):
+def prev_release_tag(version):
+    """比当前版本小的最大 tag（vX.Y.Z）；没有就返回 None（= 首个版本）。"""
+    tags = [t for t in git("tag", "--list", "v*").split()
+            if re.match(r"^v\d+\.\d+\.\d+$", t)]
+    cur = tuple(int(x) for x in version.split("."))
+    older = [(tuple(int(x) for x in t[1:].split(".")), t) for t in tags]
+    older = [x for x in older if x[0] < cur]
+    return max(older)[1] if older else None
+
+
+def changes_since(tag):
+    """上一个 tag 到 HEAD 的提交标题，滤掉纯维护类（chore/docs/ci/release...）。"""
+    out = git("log", "--no-merges", "--format=%s", "%s..HEAD" % tag)
+    skip = ("chore", "docs", "test", "ci", "style", "build", "release")
+    picked = []
+    for line in out.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        kind = re.split(r"[(:]", line, 1)[0].strip().lower()
+        if kind in skip:
+            continue
+        picked.append(line)
+    return picked
+
+
+def app_versions_at(ref):
+    """读某个提交里各 app 声明的版本；读不到记 None。"""
+    out = {}
+    for app in load_apps():
+        try:
+            blob = git("show", "%s:apps/%s/app.json" % (ref, app["id"]))
+            out[app["id"]] = json.loads(blob).get("version")
+        except (subprocess.CalledProcessError, ValueError):
+            out[app["id"]] = None
+    return out
+
+
+def selector_version_at(ref):
+    try:
+        txt = git("show", "%s:platform/selector/CMakeLists.txt" % ref)
+    except subprocess.CalledProcessError:
+        return None
+    m = re.search(r"project\(selector VERSION ([0-9.]+)\)", txt)
+    return m.group(1) if m else None
+
+
+def notes(version, head, part_sha, rows, sel_desc, assets,
+          prev_tag=None, changes=None, app_delta=None):
+    """生成 release 正文。
+
+    首个版本写完整说明（安装方式、单文件可用性、兼容性）；之后每个版本只写增量：
+    本版改了什么、哪些产物变了、兼容性，安装方式用一行链接指回首个版本。
+    每个版本都重抄一遍安装命令既占篇幅，又容易和新版本的实际布局脱节。
+    规则见 docs/zh/release.md。
+    """
     lines = []
     add = lines.append
+    if prev_tag is None:
+        _notes_full(add, version, head, part_sha, rows, sel_desc, assets)
+    else:
+        _notes_delta(add, version, head, part_sha, prev_tag, rows, changes, app_delta)
+    return "\n".join(lines) + "\n"
+
+
+def _notes_full(add, version, head, part_sha, rows, sel_desc, assets):
+    """首个版本：完整说明，后续版本只链接到这里。"""
     add("esp32-fleet **v%s** 的发布产物。镜像全部来自 tag 对应的提交 `%s`，"
         "由 `tools/aictl.py` 构建、`tools/release.py` 收集。" % (version, head))
     add("")
@@ -321,7 +397,9 @@ def notes(version, head, part_sha, rows, sel_desc, assets):
     add("**单文件直刷（不装 selector）** —— `standalone-*.bin` 同样是 0x0 起始的合并镜像：")
     add("")
     add("```bash")
-    add("esptool --chip esp32s3 -p <口> write-flash 0x0 standalone-dash-0.1.10.bin")
+    example = next((("standalone-%s-%s.bin" % (r[0], r[1])) for r in rows if r[6]),
+                   "standalone-<id>-<ver>.bin")
+    add("esptool --chip esp32s3 -p <口> write-flash 0x0 " + example)
     add("```")
     add("")
     add("注意它会覆盖 `0x20000` 上的 selector。想回到选择器，重新刷一次 "
@@ -354,7 +432,55 @@ def notes(version, head, part_sha, rows, sel_desc, assets):
     add("")
     add("分区表 sha 不同意味着**布局不兼容**：那个版本要用它自己的 selector，"
         "不能和这个版本的 storage 混用。")
-    return "\n".join(lines) + "\n"
+
+
+def _notes_delta(add, version, head, part_sha, prev_tag, rows, changes, app_delta):
+    """后续版本：只写增量。安装步骤指回首版。"""
+    add("esp32-fleet **v%s** 增量更新（基线 `%s`，提交 `%s`）。"
+        % (version, prev_tag, head))
+    add("")
+    add("这一版只替换有变化的产物；安装方式、分区表布局与 `%s` 相同，不在这里重复。"
+        % prev_tag)
+    add("")
+    add("## 本版变更")
+    add("")
+    if changes:
+        for c in changes:
+            add("- " + c)
+    else:
+        add("- 未记录（`%s..HEAD` 没有可用的提交标题）" % prev_tag)
+    add("")
+    add("## 产物变化")
+    add("")
+    add("| 文件 | 状态 |")
+    add("| --- | --- |")
+    delta = app_delta or {}
+    changed = []
+    for app_id, ver, _size, kind, net, loss, has_stand in rows:
+        state = "**更新**" if delta.get(app_id) else "未变"
+        if delta.get(app_id):
+            changed.append("%s %s" % (app_id, ver))
+        add("| `app-%s-%s.bin` | %s |" % (app_id, ver, state))
+    add("| `fleet-%s-full.bin` | 整片镜像，含上述全部内容 |" % version)
+    add("| `fleet-%s-selector.bin` + `-storage.bin` | 分段写，跳过 `nvs` |" % version)
+    add("")
+    if changed:
+        add("变更的 app：**%s**；其余 app 与 `%s` 完全相同。"
+            % ("、".join(changed), prev_tag))
+    else:
+        add("这一版没有 app 版本变化（只改了 selector 或打包内容）。")
+    add("")
+    add("## 兼容性")
+    add("")
+    add("- 分区表 `partitions/fleet.csv` sha256 前 12 位：`%s`" % part_sha)
+    add("- selector `%s`，与 `%s` 同一张分区表：storage 可直接沿用，NVS 不受影响"
+        % (version, prev_tag))
+    add("- `full` 从 `0x0` 连续写会覆盖 `nvs`（WiFi 凭证、安装标定）；"
+        "想保留就用 `selector` + `storage` 两条命令分段写")
+    add("")
+    add("完整安装步骤、单文件直刷的可用性、分区表说明见 "
+        "[%s](https://github.com/%s/releases/tag/%s)。"
+        % (prev_tag, repo_slug(), prev_tag))
 
 
 # ---------------------------------------------------------------- 上传
