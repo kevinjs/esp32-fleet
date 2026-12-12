@@ -1,0 +1,11 @@
+dependencies:
+  idf: ">=5.5"
+
+  # 板级支持包：显示 CO5300 466x466、触摸 CST9217、I2C(15/14)
+  waveshare/esp32_s3_touch_amoled_1_75c: "^3.0.0"
+
+  # Kodi 发现：查询 _xbmc-jsonrpc-h._tcp
+  espressif/mdns: "^1.8.0"
+
+  # JSON-RPC 的请求/响应解析
+  espressif/cjson: "^1.7.19"

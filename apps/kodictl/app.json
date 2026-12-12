@@ -1,0 +1,13 @@
+{
+  "$schema": "../../docs/contract/app.schema.json",
+  "id": "kodictl",
+  "name": "Kodi 遥控器",
+  "version": "0.4.3",
+  "summary": "mDNS 发现局域网 Kodi，通过 JSON-RPC 控制播放、音量与导航",
+  "board": "esp32s3-amoled175",
+  "project": "kodictl",
+  "requires": ["display", "touch", "wifi", "fs_storage"],
+  "assets": [],
+  "status": "experimental",
+  "docs": "README.md"
+}
