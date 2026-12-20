@@ -76,6 +76,20 @@
 #        的 ax 只有 0.05~0.1 G，被姿态融合衰减一截后就永远够不到 —— 表现为
 #        "只有从零加速才亮"。回弹那种 0.2 s 内的尖峰本来就由"连续时长"和
 #        "制动后锁定"两道闸挡住，不需要靠高阈值。阈值降到 0.035 G、确认 0.2 s。
+# 0.1.14：长途/高速后刻度单方向常亮、BRAKE/ACCEL 常亮（停车才慢慢归零）的根因修复。
+#        a) 根因是姿态"上"估计的倾斜 θ 在行驶中收不回来：加速度计修正增益乘 trust，
+#           高速振动（旧阈值 10/80 mG 太窄）加瞬时 |f| 抖动把 trust 压到 ~0.2，
+#           陀螺零偏残差 b 的平衡误差 θ≈b/(Kp·trust) 被放大到 5~15°，重力漏进
+#           ax/ay 成常量偏置。振动门限放宽到 20/120 mG，|f| 偏离改 150 ms 平滑。
+#        b) 零偏积分门控：旧版 trust>0.9 就积分，但 0.1~0.2 G 温和横/纵向加速度 |f|
+#           只涨 0.5~2%、trust 仍为 1，长弯道把持续加速度积成假零偏（慢极点 26 s）；
+#           现在要求误差角 <6° 才积，误差持续 >25 s 视为真零偏再解锁。
+#        c) 动态基线 mag_ref：离开支架后逐轴灵敏度差异让 |f| 变 0.954 G，旧版 gerr 4.6%
+#           把 trust 锁在 0.35 且 a=f-gd 留 0.046 G 残差（桌面右侧刻度+ACCEL 常亮）。
+#           支架上 mag_ref→1.0，离架静止→当前 |f|，输出改 a=f-gd·mag_ref。
+#        d) 新增安装偏航（屏幕背面没正对车头）自动估计：过弯横向加速度乘 sign(yaw)
+#           累加的方向 = 真实右轴，日志每秒打 trim=xx.x w=..（本版只估计不改输出，
+#           CAL_VERSION 仍为 4，不用重标）。
 
 cmake_minimum_required(VERSION 3.16)
 
@@ -87,4 +101,4 @@ set(EXTRA_COMPONENT_DIRS
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 # 显式 VERSION：否则退化成 git describe（带 '-'），selector 解析 app-<id>-<ver>.bin 会切错 id
-project(dash VERSION 0.1.13)
+project(dash VERSION 0.1.14)

@@ -89,13 +89,61 @@ static const char *TAG = "dash.imu";
 #define FUSION_KI           0.010f
 #define FUSION_INT_LIMIT    0.20f
 
-/* 姿态可信度门控：|f| 偏离 1G 多少就开始不信加速度计 */
+/* 姿态可信度门控：|f| 偏离静态基线（mag_ref）多少就开始不信加速度计 */
 #define TRUST_MAG_FULL      0.020f  /* 2% 以内完全信（≈0.16 G 动态） */
 #define TRUST_MAG_ZERO      0.060f  /* 6% 以上完全不信（≈0.32 G 动态） */
-/* 振动阈值放宽到 80 mG：怠速时车身振动就是 20~40 mG，不能因此判成不可信 */
-#define TRUST_VIB_FULL      0.010f  /* 振动底噪 10 mG 以内不扣分 */
-#define TRUST_VIB_ZERO      0.080f
+/*
+ * 振动阈值放宽（0.010/0.080 → 0.020/0.120）：实车高速路噪/发动机振动会把
+ * vib 抬到几十 mG，按旧阈值修正增益被压到 1/3 以下，零偏残差 b 的稳态姿态误差
+ * θ ≈ b/(Kp·trust) 被放大 3 倍 —— 长途高速后重力漏进 ax/ay、刻度大面积常亮。
+ * 振动是高频零均值，慢融合（Kp=0.30）本身就能平均掉，不该把增益压死。
+ */
+#define TRUST_VIB_FULL      0.020f  /* 振动底噪 20 mG 以内不扣分 */
+#define TRUST_VIB_ZERO      0.120f
+#define TRUST_GERR_TAU      0.150f  /* |f| 模长偏离的平滑时间常数（s）：滤掉振动尖峰 */
 #define TRUST_GYRO_FAST     120.0f  /* dps，急打方向时降权 */
+
+/*
+ * 动态基线 mag_ref：标定姿态（固定在车上）下 |f| 按定义 = 1.000，但逐轴灵敏度差异
+ * 让设备离开支架（桌面平放）时 |f| 变成 0.954 —— gerr 4.6% 把 trust 锁死在 0.35，
+ * 同时 a = f - gd 留下 0.046 G 的常量残差（桌面 ACCEL 常亮）。用 mag_ref 跟踪当前
+ * 姿态的静态 |f|：在支架上（f̂ 与标定 up 夹角 <15°）向 1.000 慢靠，不在支架上且
+ * 静止时向当前 fn 慢靠；输出用 a = f - gd·mag_ref，桌面静止严格为 0。
+ */
+#define MAG_REF_TAU_MOUNT   3.0f    /* 在支架上 → 1.000 的时间常数（s） */
+#define MAG_REF_TAU_POSE    3.0f    /* 离开支架静止时 → 当前 fn 的时间常数（s） */
+#define MOUNT_POSE_COS      0.9659f /* cos(15°)：认为"还在支架上"的夹角上限 */
+#define MOUNT_STATIC_WMAX   8.0f    /* dps：离开支架时只在这以下才更新 mag_ref */
+#define MOUNT_STATIC_VIB    0.020f  /* G */
+
+/*
+ * 零偏积分门控（防风车/防假零偏）：
+ *   旧版只要 trust>0.90 就积分，但 0.1~0.2 G 的温和横向加速度 |f| 只涨 0.5~2%，
+ *   trust 仍为 1，长弯道里误差 e 会持续把"持续加速度"积进零偏，松弯后残留需要
+ *   26 s 以上的慢极点才衰减 —— 高速连续弯道就是"误差累积"的来源之一。
+ *   现在额外要求误差角小于 INT_LEARN_ERR_DEG 才积分（机动起始/结束的大 e 段不积）；
+ *   若误差角长时间（INT_PERSIST_S）都降不下来，那只能是零偏，再解锁继续学。
+ *     - 静止残余零偏：平衡误差 = b/(Kp·trust)，b≈2 dps、trust≈1 时约 6.7°，
+ *       25 s 后解锁，之后正常收敛到 0；
+ *     - 温和长弯道：e 起跳 ~8° 时不积分，衰减到阈值以下后才积，且尾巴在出弯
+ *       （e 反号）时对称抵消。
+ */
+#define INT_LEARN_TRUST     0.50f
+#define INT_LEARN_ERR_DEG   6.0f
+#define INT_PERSIST_S       25.0f
+
+/*
+ * 安装偏航自动估计（只估计+打日志，0.1.14 不改输出）：
+ *   标定把"车头"取成 -Z_D 的水平投影（默认屏幕背面正对车头）；支架转向驾驶员
+ *   后会偏 ψ 角。过弯时横向加速度指向弯心（右转 yaw>0、向右为正），把水平加速度
+ *   乘 sign(yaw) 累加，其方向就是真实"右轴"。
+ */
+#define TRIM_TRUST_MIN      0.20f   /* 只要融合还认可这部分加速度就采样 */
+#define TRIM_YAW_MIN        4.0f    /* dps：至少带点转向 */
+#define TRIM_AH_MIN         0.05f   /* G：太小的横向载荷没意义 */
+#define TRIM_AH_MAX         0.60f   /* G：太大（急弯/打滑）可能被融合吸掉一部分 */
+#define TRIM_VIB_MAX        0.050f  /* G：抖得太厉害不采 */
+#define TRIM_WSUM_MIN       30.0    /* Σ|a_h| 权重（≈1 s 的 0.15 G 转弯）后才出角度 */
 
 /* 输出：感知层只做 ≤30 ms 去噪（9.2 的 100 ms 留给标签/日志，不参与动画） */
 #define OUT_TAU             0.030f
@@ -210,6 +258,7 @@ static struct {
     bool seeded;
     float conv_s;
     float err_deg;       /* |f̂ x ĝ| 对应的姿态误差角，只为日志/自检 */
+    float err_persist_s; /* err 持续超过 INT_LEARN_ERR_DEG 的时长（s） */
     float seed[3];       /* 播种用的比力累加 */
     int seed_n;
 } s_att;
@@ -219,7 +268,17 @@ static struct {
     float ax, ay, az, yaw;
     float norm_lp;
     float vib_lp;
+    float gerr_lp;       /* 平滑后的 |f|/mag_ref 偏离 */
+    float mag_ref;       /* 当前姿态下的静态 |f| 基线（支架上 = 1.000） */
+    bool in_mount_pose;  /* f̂ 与标定 up 夹角 < 15° */
 } s_out;
+
+static struct {
+    double m_x, m_y;     /* Σ sign(yaw)·a_h */
+    double wsum;         /* Σ |a_h| */
+    uint32_t n;
+    float psi_deg;       /* 标定车头相对真实车头向左偏的角度 */
+} s_trim;
 
 /* -------------------------------------------------------------------------- */
 /*  四元数 / 向量小工具                                                        */
@@ -361,20 +420,46 @@ static void fusion_update(const float f[3], const float w_dps[3], float dt,
     }
 
     float fh[3] = {f[0] / fn, f[1] / fn, f[2] / fn};
-    const float gerr = fabsf(fn - 1.0f);   /* 比力模长偏离 1G = 有动态加速度 */
 
     /* 振动/冲击检测：|f| 相对它自己的慢均值抖得多厉害 */
     if (!s_out.init) {
         s_out.norm_lp = fn;
         s_out.vib_lp = 0.0f;
+        s_out.gerr_lp = 0.0f;
+        s_out.mag_ref = 1.0f;   /* 真正的初值在播种完成时用均值模长给出 */
     }
-    const float ka = dt / 0.050f;
-    s_out.norm_lp += (fn - s_out.norm_lp) * clampf(ka, 0.0f, 1.0f);
-    s_out.vib_lp += (fabsf(fn - s_out.norm_lp) - s_out.vib_lp) * clampf(ka, 0.0f, 1.0f);
+    const float ka = clampf(dt / 0.050f, 0.0f, 1.0f);
+    s_out.norm_lp += (fn - s_out.norm_lp) * ka;
+    s_out.vib_lp += (fabsf(fn - s_out.norm_lp) - s_out.vib_lp) * ka;
 
     const float wmag = sqrtf(w_dps[0] * w_dps[0] + w_dps[1] * w_dps[1] +
-                              w_dps[2] * w_dps[2]);
-    float trust_now = ramp_down(gerr, TRUST_MAG_FULL, TRUST_MAG_ZERO);
+                             w_dps[2] * w_dps[2]);
+
+    /*
+     * 动态基线 mag_ref：在支架上（实测"上"和标定时一致）静态 |f| 按定义 = 1.000；
+     * 离开支架（桌面平放等）逐轴灵敏度差异会让 |f| 差几 %，静止时跟踪当前 fn。
+     * 静止门控避免行驶中的持续加速度把基线抬高。
+     */
+    bool in_mount = false;
+    if (s_mount.ready) {
+        const float dot = fh[0] * s_mount.mount[6] + fh[1] * s_mount.mount[7] +
+                          fh[2] * s_mount.mount[8];
+        in_mount = (dot >= MOUNT_POSE_COS);
+    }
+    s_out.in_mount_pose = in_mount;
+    if (in_mount) {
+        const float kr = clampf(dt / MAG_REF_TAU_MOUNT, 0.0f, 1.0f);
+        s_out.mag_ref += (1.0f - s_out.mag_ref) * kr;
+    } else if (wmag < MOUNT_STATIC_WMAX && s_out.vib_lp < MOUNT_STATIC_VIB) {
+        const float kr = clampf(dt / MAG_REF_TAU_POSE, 0.0f, 1.0f);
+        s_out.mag_ref += (fn - s_out.mag_ref) * kr;
+    }
+    s_out.mag_ref = clampf(s_out.mag_ref, 0.90f, 1.10f);
+
+    const float gerr = fabsf(fn / s_out.mag_ref - 1.0f);   /* 比力模长偏离静态基线 = 有动态加速度 */
+    s_out.gerr_lp += (gerr - s_out.gerr_lp) * clampf(dt / TRUST_GERR_TAU, 0.0f, 1.0f);
+
+    float trust_now = ramp_down(s_out.gerr_lp, TRUST_MAG_FULL, TRUST_MAG_ZERO);
     trust_now *= ramp_down(s_out.vib_lp, TRUST_VIB_FULL, TRUST_VIB_ZERO);
     trust_now *= ramp_down(wmag, TRUST_GYRO_FAST, TRUST_GYRO_FAST * 2.0f);
     *trust = trust_now;
@@ -414,9 +499,12 @@ static void fusion_update(const float f[3], const float w_dps[3], float dt,
         const float up[3] = {0.0f, 0.0f, 1.0f};
         quat_from_two_vectors(sm, up, s_att.q);
         s_att.err_int[0] = s_att.err_int[1] = s_att.err_int[2] = 0.0f;
+        s_att.err_persist_s = 0.0f;
         s_att.seeded = true;
         s_att.conv_s = 0.0f;
         s_att.err_deg = 0.0f;
+        /* 播种均值向量的模长 = 当前姿态的静态 |f|：桌面开机直接得 0.954，不用等收敛 */
+        s_out.mag_ref = clampf(sn / (float)s_att.seed_n, 0.90f, 1.10f);
         gd_out[0] = sm[0];
         gd_out[1] = sm[1];
         gd_out[2] = sm[2];
@@ -453,14 +541,21 @@ static void fusion_update(const float f[3], const float w_dps[3], float dt,
         w_dps[1] * IMU_DEG2RAD,
         w_dps[2] * IMU_DEG2RAD,
     };
+    /*
+     * 零偏学习门控：误差小且 trust 够才积分；误差大且持续超过 INT_PERSIST_S
+     * 说明是残余零偏而不是一次机动，解锁继续学（见常量处说明）。
+     */
+    if (trust_now > INT_LEARN_TRUST && s_att.err_deg >= INT_LEARN_ERR_DEG) {
+        s_att.err_persist_s += dt;
+    } else {
+        s_att.err_persist_s = 0.0f;
+    }
+    const bool int_learn = (trust_now > INT_LEARN_TRUST) &&
+                           (s_att.err_deg < INT_LEARN_ERR_DEG ||
+                            s_att.err_persist_s > INT_PERSIST_S);
     for (int i = 0; i < 3; i++) {
         w[i] += trust_now * (FUSION_KP * e[i] + s_att.err_int[i]);
-        /*
-         * 零偏只在"几乎确定是静态"时学。持续加速时 |f| 只偏离 2%~6%，trust 仍在
-         * 0.3~0.9 之间，照旧积分会把这段加速度记成假零偏 —— 松油门后姿态回不来，
-         * 反而比不学更糟。静止/匀速（trust>0.9）才允许累积。
-         */
-        if (trust_now > 0.90f) {
+        if (int_learn) {
             s_att.err_int[i] = clampf(s_att.err_int[i] + FUSION_KI * e[i] * dt,
                                       -FUSION_INT_LIMIT, FUSION_INT_LIMIT);
         }
@@ -728,12 +823,14 @@ static void run_calib(void)
     s_cal_loaded = true;
     const bool saved = calib_save();
 
-    /* 换了安装基准：姿态用新的重力重新对齐，输出滤波器清零 */
+    /* 换了安装基准：姿态用新的重力重新对齐，输出滤波器清零，偏航估计作废 */
     s_att.seeded = false;
     s_att.seed_n = 0;
     s_att.conv_s = 0.0f;
+    s_att.err_persist_s = 0.0f;
     s_out.init = false;
     s_out.ax = s_out.ay = s_out.az = s_out.yaw = 0.0f;
+    memset(&s_trim, 0, sizeof(s_trim));
 
     s_calib_state = DASH_IMU_CALIB_DONE;
     ESP_LOGW(TAG, "mount calibration %s: |f|=%.3f, gyro_std=%.2f, screen_tilt=%.1f deg, "
@@ -844,7 +941,10 @@ static void imu_task(void *arg)
         /* 3) 运动加速度 = 比力 - 重力；再转到车辆系 */
         float ax = 0.0f, ay = 0.0f, az = 0.0f, yaw = 0.0f;
         if (s_mount.ready) {
-            const float a[3] = {f[0] - gd[0], f[1] - gd[1], f[2] - gd[2]};
+            /* 重力的模长取当前姿态的静态基线 mag_ref（支架上恒为 1）：离开支架时
+             * 逐轴灵敏度差异让 |f| 差几 %，用单位 gd 会留下常量残差（桌面 ACCEL 常亮）。 */
+            const float g = s_out.mag_ref;
+            const float a[3] = {f[0] - gd[0] * g, f[1] - gd[1] * g, f[2] - gd[2] * g};
             ax = s_mount.mount[0] * a[0] + s_mount.mount[1] * a[1] + s_mount.mount[2] * a[2];
             ay = s_mount.mount[3] * a[0] + s_mount.mount[4] * a[1] + s_mount.mount[5] * a[2];
             az = s_mount.mount[6] * a[0] + s_mount.mount[7] * a[1] + s_mount.mount[8] * a[2];
@@ -874,6 +974,29 @@ static void imu_task(void *arg)
             s_out.ay += (ay - s_out.ay) * k;
             s_out.az += (az - s_out.az) * k;
             s_out.yaw += (yaw - s_out.yaw) * k;
+        }
+
+        /*
+         * 4b) 安装偏航自动估计（只估计+打日志，本版不改输出）。
+         * 过弯时横向加速度指向弯心：右转 yaw>0 → a 向右；左转反号。乘 sign(yaw)
+         * 累加后方向就是真实"右轴"；ψ = atan2(-m_x, m_y)：ψ>0 表示标定出来的
+         * 车头在真实车头左侧 ψ 度。启用时按 a_F = a_x cosψ + a_y sinψ、
+         * a_R = -a_x sinψ + a_y cosψ 旋转水平输出即可（yaw 不变）。
+         */
+        if (s_mount.ready && s_att.seeded && trust > TRIM_TRUST_MIN) {
+            const float ah = sqrtf(s_out.ax * s_out.ax + s_out.ay * s_out.ay);
+            if (fabsf(s_out.yaw) > TRIM_YAW_MIN && ah > TRIM_AH_MIN && ah < TRIM_AH_MAX &&
+                s_out.vib_lp < TRIM_VIB_MAX) {
+                const float sgn = s_out.yaw > 0.0f ? 1.0f : -1.0f;
+                const float wgt = ah;
+                s_trim.m_x += (double)(sgn * s_out.ax * wgt);
+                s_trim.m_y += (double)(sgn * s_out.ay * wgt);
+                s_trim.wsum += (double)wgt;
+                s_trim.n++;
+                if (s_trim.wsum > TRIM_WSUM_MIN) {
+                    s_trim.psi_deg = atan2f((float)(-s_trim.m_x), (float)(s_trim.m_y)) * IMU_RAD2DEG;
+                }
+            }
         }
 
         frame.ax_g = soft_deadzone(s_out.ax, OUT_DEADZONE);
@@ -945,14 +1068,17 @@ static void imu_task(void *arg)
              */
             ESP_LOGI(TAG, "q=%u f=[%+.2f %+.2f %+.2f] w=[%+.1f %+.1f %+.1f] | "
                           "ax=%+.3f ay=%+.3f az=%+.3f yaw=%+.1f pitch=%+.1f roll=%+.1f | "
-                          "err=%.1f trust=%.2f vib=%.3f (ok=%lu err=%lu)",
+                          "err=%.1f trust=%.2f vib=%.3f (ok=%lu err=%lu) | "
+                          "trim=%+.1f w=%.0f mref=%.3f mnt=%u",
                      (unsigned)frame.quality,
                      (double)d.accelX / IMU_G, (double)d.accelY / IMU_G, (double)d.accelZ / IMU_G,
                      (double)w[0], (double)w[1], (double)w[2],
                      (double)frame.ax_g, (double)frame.ay_g, (double)frame.az_g,
                      (double)frame.yaw_dps, (double)frame.pitch_deg, (double)frame.roll_deg,
                      (double)s_att.err_deg, (double)trust, (double)s_out.vib_lp,
-                     (unsigned long)ok_cnt, (unsigned long)err_cnt);
+                     (unsigned long)ok_cnt, (unsigned long)err_cnt,
+                     (double)s_trim.psi_deg, (double)s_trim.wsum,
+                     (double)s_out.mag_ref, (unsigned)(s_out.in_mount_pose ? 1 : 0));
             ok_cnt = 0;
         }
 
@@ -1032,8 +1158,10 @@ esp_err_t dash_imu_start(void)
     s_att.seeded = false;
     s_att.seed_n = 0;
     s_att.conv_s = 0.0f;
+    s_att.err_persist_s = 0.0f;
     s_att.err_int[0] = s_att.err_int[1] = s_att.err_int[2] = 0.0f;
     s_out.init = false;
+    memset(&s_trim, 0, sizeof(s_trim));
     memset(&s_snap, 0, sizeof(s_snap));
     s_snap_valid = false;
 
