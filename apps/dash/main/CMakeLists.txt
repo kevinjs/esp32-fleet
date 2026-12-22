@@ -6,6 +6,7 @@ idf_component_register(
         "main.c"
         "dash_scene.c"
         "dash_imu.c"
+        "dash_log.c"
     INCLUDE_DIRS
         "."
     PRIV_REQUIRES
@@ -16,4 +17,5 @@ idf_component_register(
         boot_switch
         screen_dump
         nvs_flash
+        spi_flash
 )

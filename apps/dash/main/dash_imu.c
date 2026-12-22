@@ -56,6 +56,7 @@
 #include "qmi8658.h"
 
 #include "dash_imu.h"
+#include "dash_log.h"
 
 static const char *TAG = "dash.imu";
 
@@ -149,6 +150,8 @@ static const char *TAG = "dash.imu";
 #define OUT_TAU             0.030f
 #define OUT_DEADZONE        0.015f  /* G：软死区，G 球 1px≈0.021G，肉眼不可见 */
 #define YAW_DEADZONE        0.60f   /* °/s */
+/* 行车日志落盘周期：5 Hz，2.5 MB 环形区约可存 3 小时（见 dash_log.h） */
+#define LOG_PERIOD_MS       200
 
 /* 静止标定 */
 /*
@@ -380,6 +383,18 @@ static float soft_deadzone(float v, float dz)
         return v + dz;
     }
     return 0.0f;
+}
+
+/** @brief 四舍五入并饱和到 int16（写行车日志用） */
+static int16_t clamp_i16(float v)
+{
+    if (v > 32767.0f) {
+        return 32767;
+    }
+    if (v < -32768.0f) {
+        return -32768;
+    }
+    return (int16_t)lroundf(v);
 }
 
 /** @brief 可信度线性斜坡：<=lo 返回 1，>=hi 返回 0 */
@@ -861,6 +876,7 @@ static void imu_task(void *arg)
 
     int64_t last_us = esp_timer_get_time();
     int64_t next_log_us = last_us + 1000000;
+    int64_t next_rec_us = last_us + (int64_t)LOG_PERIOD_MS * 1000;
     TickType_t last_wake = xTaskGetTickCount();
     uint32_t ok_cnt = 0;
     uint32_t err_cnt = 0;
@@ -1049,6 +1065,53 @@ static void imu_task(void *arg)
         frame.t_us = now_us;
         publish(&frame);
 
+        /*
+         * 6b) 行车日志落盘（5 Hz）：把融合内部状态也记下来，停车后用
+         *     tools/dash_log.py 读出。重点字段：err（姿态误差角）、ei（零偏积分，
+         *     看有没有风车）、w（抽零偏后的角速度，看温漂）、trust/vib（是否被
+         *     振动压死）、f（比力方向）、bits（是否在支架上）。
+         */
+        if (now_us >= next_rec_us) {
+            next_rec_us += (int64_t)LOG_PERIOD_MS * 1000;
+            if (next_rec_us < now_us) {
+                next_rec_us = now_us + (int64_t)LOG_PERIOD_MS * 1000;
+            }
+            dash_log_rec_t rec;
+            rec.magic = DASH_LOG_REC_MAGIC;
+            rec.flags = (uint16_t)((uint32_t)frame.quality & 0x3u);
+            if (s_out.in_mount_pose) {
+                rec.flags |= DASH_LOG_FLAG_IN_MOUNT;
+            }
+            if (s_att.seeded) {
+                rec.flags |= DASH_LOG_FLAG_SEEDED;
+            }
+            if (s_mount.ready) {
+                rec.flags |= DASH_LOG_FLAG_MOUNT_READY;
+            }
+            rec.t_ms = (uint32_t)(now_us / 1000);
+            rec.f_mg[0] = clamp_i16(f[0] * 1000.0f);
+            rec.f_mg[1] = clamp_i16(f[1] * 1000.0f);
+            rec.f_mg[2] = clamp_i16(f[2] * 1000.0f);
+            rec.w_dps10[0] = clamp_i16(w[0] * 10.0f);
+            rec.w_dps10[1] = clamp_i16(w[1] * 10.0f);
+            rec.w_dps10[2] = clamp_i16(w[2] * 10.0f);
+            rec.a_mg[0] = clamp_i16(s_out.ax * 1000.0f);
+            rec.a_mg[1] = clamp_i16(s_out.ay * 1000.0f);
+            rec.a_mg[2] = clamp_i16(s_out.az * 1000.0f);
+            rec.yaw_cds = clamp_i16(s_out.yaw * 100.0f);
+            rec.pitch_cds = clamp_i16(frame.pitch_deg * 100.0f);
+            rec.roll_cds = clamp_i16(frame.roll_deg * 100.0f);
+            rec.err_cds = (uint16_t)clamp_i16(s_att.err_deg * 100.0f);
+            rec.trust_u16 = (uint16_t)clamp_i16(trust * 10000.0f);
+            rec.vib_mg = clamp_i16(s_out.vib_lp * 1000.0f);
+            rec.magref_mg = (uint16_t)clamp_i16(s_out.mag_ref * 1000.0f);
+            for (int k = 0; k < 3; k++) {
+                rec.ei_dps100[k] = clamp_i16(s_att.err_int[k] * IMU_RAD2DEG * 100.0f);
+            }
+            rec.rsv = 0;
+            dash_log_append(&rec);
+        }
+
         /* 7) 每秒一行：现场验收就看这一行（静止 ax/ay≈0、右转 ay>0 & yaw>0） */
         if (now_us >= next_log_us) {
             next_log_us += 1000000;
@@ -1154,6 +1217,7 @@ esp_err_t dash_imu_start(void)
     }
 
     calib_load();
+    dash_log_start();
 
     s_att.seeded = false;
     s_att.seed_n = 0;

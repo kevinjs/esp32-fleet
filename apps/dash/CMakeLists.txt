@@ -90,6 +90,12 @@
 #        d) 新增安装偏航（屏幕背面没正对车头）自动估计：过弯横向加速度乘 sign(yaw)
 #           累加的方向 = 真实右轴，日志每秒打 trim=xx.x w=..（本版只估计不改输出，
 #           CAL_VERSION 仍为 4，不用重标）。
+# 0.1.15：新增行车日志落盘（dash_log.c）：5 Hz 写 flash 尾部 0x1D20000 起的 2.5 MB
+#        环形区（不在分区表内，storage/整片刷机都不碰），记录 f/w/a/yaw/pitch/roll/
+#        err/trust/vib/magref/err_int 与标志位，停车后用 tools/dash_log.py 读成 CSV。
+#        用途：0.1.14 改完安装方向后长途仍出现"单方向刻度越积越多、BRAKE 常亮、
+#        G 球偏离、停车才缓慢回中"，行驶中不能接 USB，靠落盘日志定位是温漂零偏、
+#        积分风车还是 trust 被压。感知算法本身未动。
 
 cmake_minimum_required(VERSION 3.16)
 
@@ -101,4 +107,4 @@ set(EXTRA_COMPONENT_DIRS
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 # 显式 VERSION：否则退化成 git describe（带 '-'），selector 解析 app-<id>-<ver>.bin 会切错 id
-project(dash VERSION 0.1.14)
+project(dash VERSION 0.1.15)

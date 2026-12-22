@@ -29,6 +29,7 @@ python tools\aictl.py pack --flash --port COM3
 | --- | --- |
 | `main/dash_scene.c` | 场景渲染：道路/地平线/外环/刻度/G 球，脏区按 `UI_FLUSH_LINES` 对齐 |
 | `main/dash_imu.c` | 感知层：200 Hz 采样、Mahony 姿态、安装标定（存 nvs）、质量分级 |
+| `main/dash_log.c` | 行车日志：5 Hz 落盘到 flash 尾部区域（不占分区表） |
 | `main/main.c` | 入口、LVGL 适配、按键、每秒统计行 |
 | `main/dash_config.h` | 可调几何与配色常量 |
 
@@ -47,3 +48,20 @@ python tools\aictl.py pack --flash --port COM3
 第一次上电、或换了安装角度后：**短按 BOOT** 重做安装标定（要求设备静止，约 1 s）。
 标定结果存 nvs，长按 BOOT 3 s 回 selector 不影响。顶栏 `DEGRADED` 表示最近 4 s 没拿到
 可用修正（晃动太剧烈或标定失效），恢复需稳定 0.8 s。
+
+## 行车日志
+
+0.1.15 起感知层以 5 Hz 把原始量、姿态、融合内部状态写入 flash 尾部空闲区
+`0x1D20000`（storage 分区结束之后，2.5 MB，640 扇区循环覆盖，约 3 h），不依赖 USB。
+停车后连电脑导出 CSV：
+
+```powershell
+python tools\dash_log.py --port COM3            # 写 logs/dashlog-<时间>.csv
+python tools\dash_log.py --from-bin raw.bin     # 离线解析已 dump 的镜像
+```
+
+记录字段含 `ax/ay/az_g`、`fx/fy/fz_g`（重力对齐后）、`wx/wy/wz_dps`、`yaw/pitch/roll`、
+`err_deg`、`trust`、`vib_g`、`mref_g`、`ei_*_dps`（误差积分折算的等效角速度）以及
+`in_mount/seeded/mount_ready` 状态位，用于复盘长途中刻度累积的来源（陀螺零偏温漂、
+积分门控、高速振动导致 trust 塌陷等）。开机串口会打印
+`dash.log: flash log ready: region=...`，写满后自动回到最旧扇区覆盖。
