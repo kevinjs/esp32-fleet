@@ -16,7 +16,7 @@ python tools\aictl.py deploy dash --slot 0 --port COM3
 发布进镜像库（在 selector 里点选安装）：
 
 ```powershell
-Copy-Item build\esp32s3-amoled175\dash.bin assets\app-dash-0.1.10.bin
+Copy-Item build\esp32s3-amoled175\dash.bin assets\app-dash-0.1.15.bin
 python tools\aictl.py pack --flash --port COM3
 ```
 
