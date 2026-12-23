@@ -42,6 +42,7 @@
 #include "esp_timer.h"
 #include "nvs.h"
 #include "nvs_flash.h"
+#include "driver/i2c_master.h"
 
 /* BSP 只用来拿 I2C 总线句柄（bsp_i2c_get_handle 内部会按需初始化） */
 #include "bsp/esp-bsp.h"
@@ -88,21 +89,47 @@ static const char *TAG = "dash.imu";
  */
 #define FUSION_KP           0.30f
 #define FUSION_KI           0.010f
-#define FUSION_INT_LIMIT    0.20f
-
-/* 姿态可信度门控：|f| 偏离静态基线（mag_ref）多少就开始不信加速度计 */
-#define TRUST_MAG_FULL      0.020f  /* 2% 以内完全信（≈0.16 G 动态） */
-#define TRUST_MAG_ZERO      0.060f  /* 6% 以上完全不信（≈0.32 G 动态） */
 /*
- * 振动阈值放宽（0.010/0.080 → 0.020/0.120）：实车高速路噪/发动机振动会把
- * vib 抬到几十 mG，按旧阈值修正增益被压到 1/3 以下，零偏残差 b 的稳态姿态误差
- * θ ≈ b/(Kp·trust) 被放大 3 倍 —— 长途高速后重力漏进 ax/ay、刻度大面积常亮。
- * 振动是高频零均值，慢融合（Kp=0.30）本身就能平均掉，不该把增益压死。
+ * 零偏积分限幅（rad/s）：旧值 0.20 ≈ 11.5 dps，长弯里一旦风车要很久才退回去。
+ * 实测 QMI8658 标定后一小时内的温漂残余约 1~2 dps，0.06 rad/s ≈ 3.4 dps 足够兜住。
  */
-#define TRUST_VIB_FULL      0.020f  /* 振动底噪 20 mG 以内不扣分 */
-#define TRUST_VIB_ZERO      0.120f
-#define TRUST_GERR_TAU      0.150f  /* |f| 模长偏离的平滑时间常数（s）：滤掉振动尖峰 */
+#define FUSION_INT_LIMIT    0.06f
+
+/*
+ * 姿态可信度门控。
+ *
+ * 0.1.15 行车日志复盘：真实路面（60~120 km/h）的 vib_lp 常态 0.08~0.20 G，加减速时
+ * |f| 瞬时偏离 1G 也常超过 6%，旧门控（2%/6%、20/120 mG）在高速上几乎全程把 trust
+ * 压成 0；而 trust=0 时连积分零偏补偿也被乘掉，姿态只剩未补偿陀螺在积分（温漂
+ * 1~2 dps），十几分钟就能把倾角拉到几十度 —— 这才是"长途后单方向累积、停车才回零"。
+ *
+ * 新做法：
+ *   - 先用 0.25 s 低通后的**比力向量** f_lp 做误差方向与模长判据，高频零均值路面振动
+ *     在向量滤波里自然抵消，不再被当成"动态加速度"；
+ *   - 振动门限放宽到 50/450 mG（高速 100~150 mG 仍保留 0.7~0.8 修正增益）；
+ *   - 模长偏离门限 3%/10%（仍能识别 0.4 G 以上的持续冲击/大机动）。
+ */
+#define TRUST_MAG_FULL      0.030f  /* 3% 以内完全信 */
+#define TRUST_MAG_ZERO      0.100f  /* 10% 以上完全不信 */
+#define TRUST_VIB_FULL      0.050f  /* 振动底噪 50 mG 以内不扣分 */
+#define TRUST_VIB_ZERO      0.450f  /* 450 mG 以上才完全不信 */
+#define TRUST_GERR_TAU      0.150f  /* |f| 模长偏离的平滑时间常数（s） */
 #define TRUST_GYRO_FAST     120.0f  /* dps，急打方向时降权 */
+#define F_LP_TAU            0.250f  /* 比力向量低通时间常数（s）：滤掉路面高频振动 */
+
+/*
+ * 静止时在线学习竖直轴（绕重力）陀螺零偏。
+ * 加速度计永远观测不到绕竖直轴的旋转，标定后的 wx 温漂（日志里 0.8~1.6 dps）会
+ * 直接表现为"车停着 yaw 也一直有 0.8 dps"→ 路面常带一点单向弯。
+ * 只有准静止且已连续可信（conv_s）时才更新，限幅 ±3 dps，τ=1.5 s。
+ */
+#define YAW_BIAS_TAU        1.5f
+#define YAW_BIAS_LIMIT_DPS  3.0f
+#define YAW_BIAS_STATIC_VIB 0.006f  /* G：只有停稳（发动机怠速/熄火）才低于它 */
+#define YAW_BIAS_STATIC_GERR 0.020f
+#define YAW_BIAS_STATIC_WMAX 3.0f   /* dps */
+#define YAW_BIAS_STATIC_ERR 3.0f    /* deg */
+#define YAW_BIAS_SETTLE_S   1.0f    /* 连续可信至少 1 s 才允许学 */
 
 /*
  * 动态基线 mag_ref：标定姿态（固定在车上）下 |f| 按定义 = 1.000，但逐轴灵敏度差异
@@ -262,6 +289,7 @@ static struct {
     float conv_s;
     float err_deg;       /* |f̂ x ĝ| 对应的姿态误差角，只为日志/自检 */
     float err_persist_s; /* err 持续超过 INT_LEARN_ERR_DEG 的时长（s） */
+    float yaw_bias_dps;  /* 静止学到的竖直轴陀螺零偏（dps，等价 raw_yaw） */
     float seed[3];       /* 播种用的比力累加 */
     int seed_n;
 } s_att;
@@ -272,6 +300,7 @@ static struct {
     float norm_lp;
     float vib_lp;
     float gerr_lp;       /* 平滑后的 |f|/mag_ref 偏离 */
+    float f_lp[3];       /* 低通后的比力向量（设备系，G）：滤掉高频振动 */
     float mag_ref;       /* 当前姿态下的静态 |f| 基线（支架上 = 1.000） */
     bool in_mount_pose;  /* f̂ 与标定 up 夹角 < 15° */
 } s_out;
@@ -434,18 +463,36 @@ static void fusion_update(const float f[3], const float w_dps[3], float dt,
         return;
     }
 
-    float fh[3] = {f[0] / fn, f[1] / fn, f[2] / fn};
-
-    /* 振动/冲击检测：|f| 相对它自己的慢均值抖得多厉害 */
+    /* 振动/冲击检测：|f| 相对它自己的慢均值抖得多厉害（保留原始信号，进日志/门控） */
     if (!s_out.init) {
         s_out.norm_lp = fn;
         s_out.vib_lp = 0.0f;
         s_out.gerr_lp = 0.0f;
         s_out.mag_ref = 1.0f;   /* 真正的初值在播种完成时用均值模长给出 */
+        s_out.f_lp[0] = f[0];
+        s_out.f_lp[1] = f[1];
+        s_out.f_lp[2] = f[2];
     }
     const float ka = clampf(dt / 0.050f, 0.0f, 1.0f);
     s_out.norm_lp += (fn - s_out.norm_lp) * ka;
     s_out.vib_lp += (fabsf(fn - s_out.norm_lp) - s_out.vib_lp) * ka;
+
+    /* 比力向量低通：方向与模长判据都用它，高频零均值振动被抵消 */
+    const float kf = clampf(dt / F_LP_TAU, 0.0f, 1.0f);
+    for (int k = 0; k < 3; k++) {
+        s_out.f_lp[k] += (f[k] - s_out.f_lp[k]) * kf;
+    }
+    const float flpn = sqrtf(s_out.f_lp[0] * s_out.f_lp[0] +
+                             s_out.f_lp[1] * s_out.f_lp[1] +
+                             s_out.f_lp[2] * s_out.f_lp[2]);
+    if (flpn < 1e-3f) {
+        gd_out[0] = 0.0f;
+        gd_out[1] = 0.0f;
+        gd_out[2] = 1.0f;
+        *trust = 0.0f;
+        return;
+    }
+    const float fh[3] = {s_out.f_lp[0] / flpn, s_out.f_lp[1] / flpn, s_out.f_lp[2] / flpn};
 
     const float wmag = sqrtf(w_dps[0] * w_dps[0] + w_dps[1] * w_dps[1] +
                              w_dps[2] * w_dps[2]);
@@ -471,7 +518,7 @@ static void fusion_update(const float f[3], const float w_dps[3], float dt,
     }
     s_out.mag_ref = clampf(s_out.mag_ref, 0.90f, 1.10f);
 
-    const float gerr = fabsf(fn / s_out.mag_ref - 1.0f);   /* 比力模长偏离静态基线 = 有动态加速度 */
+    const float gerr = fabsf(flpn / s_out.mag_ref - 1.0f);   /* 低通向量模长偏离 = 持续加速度/冲击 */
     s_out.gerr_lp += (gerr - s_out.gerr_lp) * clampf(dt / TRUST_GERR_TAU, 0.0f, 1.0f);
 
     float trust_now = ramp_down(s_out.gerr_lp, TRUST_MAG_FULL, TRUST_MAG_ZERO);
@@ -557,6 +604,20 @@ static void fusion_update(const float f[3], const float w_dps[3], float dt,
         w_dps[2] * IMU_DEG2RAD,
     };
     /*
+     * 静止时在线学习竖直轴陀螺零偏：加速度计观测不到绕重力轴的旋转，
+     * 标定后的 wx 温漂会一直表现为"车停着 yaw 也有 0.8 dps"。只在停稳、
+     * 已连续可信且 err 很小时慢跟踪，避免把过弯角速度当成零偏。
+     */
+    const float raw_yaw_dps = -(gd[0] * w_dps[0] + gd[1] * w_dps[1] + gd[2] * w_dps[2]);
+    if (trust_now > INT_LEARN_TRUST && s_att.conv_s > YAW_BIAS_SETTLE_S &&
+        s_out.vib_lp < YAW_BIAS_STATIC_VIB && s_out.gerr_lp < YAW_BIAS_STATIC_GERR &&
+        wmag < YAW_BIAS_STATIC_WMAX && s_att.err_deg < YAW_BIAS_STATIC_ERR) {
+        const float ky = clampf(dt / YAW_BIAS_TAU, 0.0f, 1.0f);
+        s_att.yaw_bias_dps += (raw_yaw_dps - s_att.yaw_bias_dps) * ky;
+        s_att.yaw_bias_dps = clampf(s_att.yaw_bias_dps, -YAW_BIAS_LIMIT_DPS, YAW_BIAS_LIMIT_DPS);
+    }
+    const float yaw_bias_rad = s_att.yaw_bias_dps * IMU_DEG2RAD;
+    /*
      * 零偏学习门控：误差小且 trust 够才积分；误差大且持续超过 INT_PERSIST_S
      * 说明是残余零偏而不是一次机动，解锁继续学（见常量处说明）。
      */
@@ -569,7 +630,12 @@ static void fusion_update(const float f[3], const float w_dps[3], float dt,
                            (s_att.err_deg < INT_LEARN_ERR_DEG ||
                             s_att.err_persist_s > INT_PERSIST_S);
     for (int i = 0; i < 3; i++) {
-        w[i] += trust_now * (FUSION_KP * e[i] + s_att.err_int[i]);
+        /*
+         * 零偏积分永远生效：它估计的是陀螺自身的零偏，和这一帧加速度计可不可信
+         * 无关。旧版把它也乘 trust，结果高速振动 trust=0 时姿态彻底失去零偏补偿，
+         * 只剩温漂陀螺裸积分 —— 行车日志里倾角每几分钟转几十度就是这么来的。
+         */
+        w[i] += s_att.err_int[i] + yaw_bias_rad * gd[i] + trust_now * FUSION_KP * e[i];
         if (int_learn) {
             s_att.err_int[i] = clampf(s_att.err_int[i] + FUSION_KI * e[i] * dt,
                                       -FUSION_INT_LIMIT, FUSION_INT_LIMIT);
@@ -838,11 +904,13 @@ static void run_calib(void)
     s_cal_loaded = true;
     const bool saved = calib_save();
 
-    /* 换了安装基准：姿态用新的重力重新对齐，输出滤波器清零，偏航估计作废 */
+    /* 换了安装基准：姿态用新的重力重新对齐，输出滤波器清零，偏航/零偏估计作废 */
     s_att.seeded = false;
     s_att.seed_n = 0;
     s_att.conv_s = 0.0f;
     s_att.err_persist_s = 0.0f;
+    s_att.err_int[0] = s_att.err_int[1] = s_att.err_int[2] = 0.0f;
+    s_att.yaw_bias_dps = 0.0f;
     s_out.init = false;
     s_out.ax = s_out.ay = s_out.az = s_out.yaw = 0.0f;
     memset(&s_trim, 0, sizeof(s_trim));
@@ -974,7 +1042,12 @@ static void imu_task(void *arg)
              * 会让身体的摇摆（俯仰/侧倾角速度）按 sin(倾角) 漏进横摆，手持时表现为
              * "稍微一动路面就满舵"，所以必须换算到当前竖轴上再投影。
              */
-            yaw = -(gd[0] * w[0] + gd[1] * w[1] + gd[2] * w[2]);
+            const float yw[3] = {
+                w[0] + s_att.err_int[0] * IMU_RAD2DEG + s_att.yaw_bias_dps * gd[0],
+                w[1] + s_att.err_int[1] * IMU_RAD2DEG + s_att.yaw_bias_dps * gd[1],
+                w[2] + s_att.err_int[2] * IMU_RAD2DEG + s_att.yaw_bias_dps * gd[2],
+            };
+            yaw = -(gd[0] * yw[0] + gd[1] * yw[1] + gd[2] * yw[2]);
         }
 
         /* 4) 低通 + 软死区（时间常数 << 9.2 的 100ms，动画只用这一路） */
@@ -1170,13 +1243,38 @@ static esp_err_t sensor_init(void)
     ESP_RETURN_ON_FALSE(bus != NULL, ESP_FAIL, TAG, "I2C bus is not available");
 
     esp_err_t err = ESP_FAIL;
-    for (size_t i = 0; i < sizeof(s_addr_candidates); i++) {
-        err = qmi8658_init(&s_dev, bus, s_addr_candidates[i]);
-        if (err == ESP_OK) {
-            s_addr_used = s_addr_candidates[i];
-            break;
+    /*
+     * 上电/复位后 QMI8658 偶尔来不及应答（0.1.15 实测约 1/5 次复位会
+     * ESP_ERR_INVALID_RESPONSE），旧代码只探测一次就退回合成演示画面。
+     * 这里先 probe 等到地址 ACK，再初始化，最多 5 次、每次间隔 60 ms；
+     * 每次失败都复位 I2C 总线并移除半初始化的设备句柄。
+     */
+    for (int attempt = 0; attempt < 5 && err != ESP_OK; attempt++) {
+        for (size_t i = 0; i < sizeof(s_addr_candidates); i++) {
+            const uint8_t addr = s_addr_candidates[i];
+            if (i2c_master_probe(bus, addr, 50) != ESP_OK) {
+                err = ESP_ERR_INVALID_RESPONSE;
+                continue;
+            }
+            err = qmi8658_init(&s_dev, bus, addr);
+            if (err == ESP_OK) {
+                s_addr_used = addr;
+                if (attempt > 0 || i > 0) {
+                    ESP_LOGW(TAG, "QMI8658 ready at 0x%02X after retry %d", addr, attempt);
+                }
+                break;
+            }
+            if (s_dev.dev_handle != NULL) {
+                i2c_master_bus_rm_device(s_dev.dev_handle);
+                s_dev.dev_handle = NULL;
+            }
         }
-        ESP_LOGW(TAG, "no response at 0x%02X (%s)", s_addr_candidates[i], esp_err_to_name(err));
+        if (err != ESP_OK && attempt < 4) {
+            ESP_LOGW(TAG, "QMI8658 probe failed (%s), retry %d/5", esp_err_to_name(err),
+                     attempt + 1);
+            i2c_master_bus_reset(bus);
+            vTaskDelay(pdMS_TO_TICKS(60));
+        }
     }
     ESP_RETURN_ON_ERROR(err, TAG, "qmi8658 not found at 0x6B/0x6A, check I2C (SDA=15 SCL=14)");
 
@@ -1224,6 +1322,7 @@ esp_err_t dash_imu_start(void)
     s_att.conv_s = 0.0f;
     s_att.err_persist_s = 0.0f;
     s_att.err_int[0] = s_att.err_int[1] = s_att.err_int[2] = 0.0f;
+    s_att.yaw_bias_dps = 0.0f;
     s_out.init = false;
     memset(&s_trim, 0, sizeof(s_trim));
     memset(&s_snap, 0, sizeof(s_snap));

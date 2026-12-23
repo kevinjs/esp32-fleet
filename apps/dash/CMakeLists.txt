@@ -96,6 +96,20 @@
 #        用途：0.1.14 改完安装方向后长途仍出现"单方向刻度越积越多、BRAKE 常亮、
 #        G 球偏离、停车才缓慢回中"，行驶中不能接 USB，靠落盘日志定位是温漂零偏、
 #        积分风车还是 trust 被压。感知算法本身未动。
+# 0.1.16：按两趟行车日志（第一趟 54.7 min / 最后一趟 34.4 min）修掉长途漂移根因 + 启动兜底。
+#        a) 日志证据：高速段 vib 0.08~0.20 G、|f| 抖动 >6%，旧 trust 门控把增益压到 0 累计
+#           19/18 min；同时积分零偏被 trust 乘掉，只剩温漂陀螺（1~2 dps）裸积分，pitch/roll
+#           十几分钟漂几十度，重力漏进 ax/ay 达 0.5~1.0 G（刻度单向累积/BRAKE 常亮），停车
+#           后 trust 回 1 才拉回；
+#        b) trust 改用 0.25 s 向量低通后的 f 做方向与模长判据（高频振动抵消），振动门限
+#           50/450 mG、模长 3%/10%；
+#        c) 零偏积分 err_int 永远生效（不再乘 trust），限幅 0.20→0.06 rad/s，并始终记入
+#           yaw 输出；
+#        d) 停稳（vib<6 mG 连续可信 1 s）在线学习竖直轴（加速度计观测不到）陀螺零偏，
+#           消除停车/巡航时恒定的 -0.8 dps 假横摆；
+#        e) QMI8658 上电探测重试 5 次（每次 60 ms + I2C 总线复位），修间歇性
+#           ESP_ERR_INVALID_RESPONSE 直接掉进 IMU SIM；
+#        f) IMU SIM 回退画面不再演 sin 合成行驶（道路左右摆/G 球晃），改为静止画面。
 
 cmake_minimum_required(VERSION 3.16)
 
@@ -107,4 +121,4 @@ set(EXTRA_COMPONENT_DIRS
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 # 显式 VERSION：否则退化成 git describe（带 '-'），selector 解析 app-<id>-<ver>.bin 会切错 id
-project(dash VERSION 0.1.15)
+project(dash VERSION 0.1.16)

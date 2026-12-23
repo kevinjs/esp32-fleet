@@ -326,6 +326,7 @@ static float s_t = 0.0f;
 static float s_dash_ph = 0.0f;   /* 标线相位 [0,1)：1 = 整条虚线走过一个 DASH_P_Z */
 static float s_duty = DASH_DUTY0; /* 当前占空比：加速拉长、刹车压短，一阶跟随 */
 static float s_speed = 1.0f;
+static bool s_imu_sim = false;  /* IMU 起不来：画面保持静止，不演"像在开车"的合成信号 */
 static float s_ax = 0.0f;
 static float s_ay = 0.0f;
 static float s_yaw = 0.0f;      /* 横摆角速度（dps，右转为正）：驱动路面弯曲 */
@@ -2608,12 +2609,17 @@ void dash_scene_tick(float dt, const dash_imu_frame_t *in)
         s_ax = in->ax_g;
         s_ay = in->ay_g;
         s_yaw = in->yaw_dps;
+        s_imu_sim = false;
     } else {
-        /* 合成信号：与 0.1.7 完全一致（台面演示 / IMU 起不来时界面照样是活的） */
-        s_ax = 0.55f * sinf(s_t * 0.90f) + 0.25f * sinf(s_t * 2.30f + 1.1f);
-        s_ay = 0.45f * sinf(s_t * 0.63f + 2.0f) + 0.20f * sinf(s_t * 1.70f);
-        /* 合成演示里没有陀螺：拿 0.1.7 的曲率增益 1.55 反推等效横摆，弯度看起来不变 */
-        s_yaw = s_ay * (1.55f * YAW_FULL);
+        /*
+         * IMU 起不来：保持静止（0 加速度 / 0 横摆），顶栏由 app 显示 IMU SIM。
+         * 旧版在这里画 0.55·sin 的合成信号，屏幕上道路左右摆、G 球来回晃，
+         * 放在桌上也会被误认为"设备在动"——不再模拟行驶。
+         */
+        s_ax = 0.0f;
+        s_ay = 0.0f;
+        s_yaw = 0.0f;
+        s_imu_sim = true;
     }
     s_speed = 1.0f + 0.90f * s_ax;
 
@@ -2692,12 +2698,14 @@ void dash_scene_tick(float dt, const dash_imu_frame_t *in)
      * （DASH_HZ=3.0），换算到近端 ≈350 px/s；距离按 dt 积分，掉帧只会抖、不会慢。
      * 急刹时 s_speed 掉到 0.1，这里再兜一个下限，别把路面冻住。
      */
-    float hz = DASH_HZ * s_speed;
-    if (hz < 0.35f) {
-        hz = 0.35f;
+    if (!s_imu_sim) {
+        float hz = DASH_HZ * s_speed;
+        if (hz < 0.35f) {
+            hz = 0.35f;
+        }
+        s_dash_ph += dt * hz;
+        s_dash_ph -= floorf(s_dash_ph);
     }
-    s_dash_ph += dt * hz;
-    s_dash_ph -= floorf(s_dash_ph);
 
     /*
      * 六段外环：同一条升余弦包络驱动，六段同相呼吸（不再按动力方向分配亮度 ——
