@@ -49,6 +49,7 @@ STANDALONE = {
     "watch":   ("degraded", "可选（SNTP 校时）", "中文文案"),
     "game":    ("degraded", "可选（DLNA 投屏）", "中文文案 + 音乐"),
     "xiaozhi": ("no", "必须（WiFi 凭证）", "中文 + 表情"),
+    "kodictl": ("no", "必须（WiFi 凭证 + 局域网 Kodi）", "中文 + 图标"),
 }
 
 LABEL = {"yes": "✅ 刷完即用", "degraded": "⚠ 可用但退化", "no": "❌ 不可用"}
@@ -371,7 +372,7 @@ def _notes_full(add, version, head, part_sha, rows, sel_desc, assets):
     add("esptool --chip esp32s3 -p <口> write-flash 0x0 fleet-%s-full.bin" % version)
     add("```")
     add("")
-    add("刷完直接进 selector：6 个 app 已经躺在镜像库里，**按需点选安装**——点哪个才把哪个"
+    add("刷完直接进 selector：7 个 app 已经躺在镜像库里，**按需点选安装**——点哪个才把哪个"
         "写进运行槽，不点的都不占运行空间；想换应用回 selector 再点另一个，不用重新刷机。"
         "`full` 从 `0x0` 连续写到镜像库末尾，会连 `nvs` 一起覆盖，WiFi 凭证和 IMU 标定"
         "要在 selector 里重新配一次。")
@@ -383,7 +384,7 @@ def _notes_full(add, version, head, part_sha, rows, sel_desc, assets):
     add("esptool --chip esp32s3 -p <口> write-flash 0x820000 fleet-%s-storage.bin" % version)
     add("```")
     add("")
-    add("刷完自动进 selector：6 个 app 都在镜像库里，点一下装进 A/B 槽运行，"
+    add("刷完自动进 selector：7 个 app 都在镜像库里，点一下装进 A/B 槽运行，"
         "长按 BOOT 随时回到选择器。`selector.bin` 里已经带了 bootloader、分区表和"
         "清零的 otadata，所以一条命令就能从任意状态（包括空片）恢复。")
     add("")

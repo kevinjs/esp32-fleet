@@ -43,7 +43,7 @@ English: [`docs/en/README.md`](docs/en/README.md)
 
 | 层 | 是什么 | 谁负责 |
 | --- | --- | --- |
-| 应用层 | 6 个 app，各自一个 ESP-IDF 工程、一个 `.bin` | `apps/<id>/` |
+| 应用层 | 7 个 app，各自一个 ESP-IDF 工程、一个 `.bin` | `apps/<id>/` |
 | 平台层 | selector：扫描镜像库、装 app、切槽、设置页 | `platform/selector/` |
 | 数据层 | 21MB SPIFFS 镜像库：app 镜像、图标、中文字库、表情、音频 | `assets/` → `storage` 分区 |
 
@@ -204,6 +204,7 @@ Windows 用户可以用 `tools\pack_storage.ps1 -Flash`、`tools\flash_app.ps1`�
 | [`game`](apps/game) | <img src="apps/game/screenshot-device.jpg" width="112"> | 音乐 + 律动弹球：一个进程两页，切页不断音 | 实验 |
 | [`plane`](apps/plane) | <img src="apps/plane/screenshot-device.jpg" width="112"> | 长空：IMU 俯仰/滚转控制的竖版躲避小游戏 | 实验 |
 | [`xiaozhi`](apps/xiaozhi) | <img src="apps/xiaozhi/screenshot-device.jpg" width="112"> | 小智语音助手：原生 ESP-IDF + WebSocket 对话 + 表情动画 | 稳定 |
+| [`kodictl`](apps/kodictl) | — | Kodi 遥控器：mDNS 发现局域网 Kodi，JSON-RPC 控制播放、音量与导航 | 实验 |
 | [`selector`](platform/selector) | <img src="platform/selector/screenshot-device.jpg" width="112"> | 常驻启动器（写在 `factory`，永远不被覆盖） | 稳定 |
 | [`labs/music`](labs/music) | — | 历史上的独立音乐 app，已被 `game` 的音乐页取代 | 归档 |
 

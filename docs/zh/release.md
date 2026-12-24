@@ -26,7 +26,7 @@ app 各自有独立版本（`apps/<id>/app.json` 的 `version`），fleet 版本
 
 ```bash
 python tools/aictl.py check            # 契约：0 error 才允许发
-python tools/aictl.py build all        # 6 个 app，每个都要 Project build complete
+python tools/aictl.py build all        # 7 个 app，每个都要 Project build complete
 idf.py -C platform/selector build      # selector 不在 apps/ 下，单独编
 python tools/aictl.py pack             # 重新打 21MB 镜像库（app 变了必须重打）
 python tools/aictl.py verify --port <口>   # 三个槽的版本号要对得上
@@ -45,7 +45,7 @@ python tools/aictl.py verify --port <口>   # 三个槽的版本号要对得上
 | --- | --- | --- |
 | `fleet-X.Y.Z-full.bin` | `0x0` | **整片镜像**：bootloader + 分区表 + 空 otadata + selector + 21 MB 镜像库。一条命令出厂，刷完进 selector 按需装 app；会连 `nvs` 一起覆盖 |
 | `fleet-X.Y.Z-selector.bin` | `0x0` | 合并镜像：bootloader + 分区表 + 清零的 otadata + selector@`0x20000`。从空片或任意状态恢复成"有选择器的设备" |
-| `fleet-X.Y.Z-storage.bin` | `0x820000` | 21 MB 镜像库：6 个 app + 中文字体 + 表情 + 磁贴图标 |
+| `fleet-X.Y.Z-storage.bin` | `0x820000` | 21 MB 镜像库：7 个 app + 中文字体 + 表情 + 磁贴图标 |
 | `app-<id>-<ver>.bin` | 镜像库 / ota 槽 | 单独更新某个 app；同 id 只留一份 |
 | `standalone-<id>-<ver>.bin` | `0x0` | 单 app 合并镜像，不装 selector 直接跑（xiaozhi 不出，见下） |
 | `SHA256SUMS.txt` | — | `sha256sum -c` 可用 |
@@ -76,6 +76,7 @@ python tools/aictl.py verify --port <口>   # 三个槽的版本号要对得上
 | watch | ⚠ 可用 | 可选（SNTP 校时） | 中文文案变空白；时间从 NVS 恢复，可能不准 |
 | game | ⚠ 可玩 | 可选（DLNA 投屏） | 中文变空白、没有音乐 |
 | xiaozhi | ❌ 不可用 | **必须** | 中文 + 表情都没了 |
+| kodictl | ❌ 不可用 | **必须**（WiFi 凭证 + Kodi 地址） | 中文 + 图标 |
 
 为什么 xiaozhi 不给单文件：**WiFi 凭证不在固件里**。它只存在两处——NVS（由 selector 的
 WIFI 页写入）或编译期 `CONFIG_XZ_WIFI_SSID`。预编译镜像两头都拿不到，在别人的网络里
