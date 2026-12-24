@@ -262,14 +262,19 @@ def stage(version, skip_merge=False, allow_dirty=False):
     app_delta = None
     if prev:
         old = app_versions_at(prev)
-        app_delta = {a["id"]: old.get(a["id"]) != a["version"] for a in apps}
+        app_delta = {}
+        for a in apps:
+            ov = old.get(a["id"])
+            app_delta[a["id"]] = ("new" if ov is None else
+                                  "changed" if ov != a["version"] else "same")
     with open(os.path.join(out, "notes.md"), "w", encoding="utf-8", newline="\n") as fp:
         fp.write(notes(version, head, part, rows, sel_desc, assets,
                        prev, changes, app_delta))
     print("[release] notes: %s" % (
         "增量，基线 %s（%d 条变更，变化的 app：%s）" % (
             prev, len(changes or []),
-            ", ".join(k for k, v in (app_delta or {}).items() if v) or "无")
+            ", ".join("%s=%s" % (k, v) for k, v in (app_delta or {}).items()
+                      if v != "same") or "无")
         if prev else "首版完整说明（后续版本只写增量）"))
 
     print("\n[release] dist/v%s/ 就绪（%d 个资产，%s）" % (
@@ -313,8 +318,10 @@ def changes_since(tag):
         line = line.strip()
         if not line:
             continue
-        kind = re.split(r"[(:]", line, 1)[0].strip().lower()
-        if kind in skip:
+        m = re.match(r"^([A-Za-z]+)(?:\(([^)]*)\))?\s*:", line)
+        kind = m.group(1).lower() if m else ""
+        scope = (m.group(2) or "").lower() if m else ""
+        if kind in skip or scope in skip:
             continue
         picked.append(line)
     return picked
@@ -325,7 +332,9 @@ def app_versions_at(ref):
     out = {}
     for app in load_apps():
         try:
-            blob = git("show", "%s:apps/%s/app.json" % (ref, app["id"]))
+            blob = subprocess.check_output(
+                ["git", "show", "%s:apps/%s/app.json" % (ref, app["id"])],
+                cwd=ROOT, stderr=subprocess.DEVNULL).decode("utf-8")
             out[app["id"]] = json.loads(blob).get("version")
         except (subprocess.CalledProcessError, ValueError):
             out[app["id"]] = None
@@ -456,18 +465,26 @@ def _notes_delta(add, version, head, part_sha, prev_tag, rows, changes, app_delt
     add("| 文件 | 状态 |")
     add("| --- | --- |")
     delta = app_delta or {}
+    added = []
     changed = []
     for app_id, ver, _size, kind, net, loss, has_stand in rows:
-        state = "**更新**" if delta.get(app_id) else "未变"
-        if delta.get(app_id):
+        state = delta.get(app_id, "same")
+        label = {"new": "**新增**", "changed": "**更新**"}.get(state, "未变")
+        if state == "new":
+            added.append("%s %s" % (app_id, ver))
+        elif state == "changed":
             changed.append("%s %s" % (app_id, ver))
-        add("| `app-%s-%s.bin` | %s |" % (app_id, ver, state))
+        add("| `app-%s-%s.bin` | %s |" % (app_id, ver, label))
     add("| `fleet-%s-full.bin` | 整片镜像，含上述全部内容 |" % version)
     add("| `fleet-%s-selector.bin` + `-storage.bin` | 分段写，跳过 `nvs` |" % version)
     add("")
+    parts = []
+    if added:
+        parts.append("新增 app：**%s**" % "、".join(added))
     if changed:
-        add("变更的 app：**%s**；其余 app 与 `%s` 完全相同。"
-            % ("、".join(changed), prev_tag))
+        parts.append("更新的 app：**%s**" % "、".join(changed))
+    if parts:
+        add("；".join(parts) + "；其余 app 与 `%s` 完全相同。" % prev_tag)
     else:
         add("这一版没有 app 版本变化（只改了 selector 或打包内容）。")
     add("")
